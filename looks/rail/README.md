@@ -1,10 +1,10 @@
-# Bright
+# Rail
 
-![Bright at 91 columns](preview.png)
+![Rail at 80 columns](preview.png)
 
-A table of eight rows in whole words: a label and three columns divided by lines. A narrow terminal gets the same rows without columns.
+Three rows, each behind a thin edge, with gauges of dots. The edge of the gauge row turns amber or red.
 
-It follows the width of the terminal, up to 120 columns.
+It always draws 80 columns, so the terminal needs at least 84.
 
 ## Turn it on
 
@@ -25,13 +25,12 @@ Claude Code sends the context, the cache share, the 5-hour and weekly limits, th
 - a weekly limit for one model
 - the project
 - the branch
-- the age of the last save
-- the index counts
 - the tasks
-- the account
 
 Replace them with your own, or set a value to `null` to leave it out.
 
 ## How to read the colors
 
 The context turns amber at 50% and red at 80%. The limits turn amber at 70% and red at 90%.
+
+The colors come from [gruvbox](https://github.com/morhetz/gruvbox) by Pavel Pertsev.

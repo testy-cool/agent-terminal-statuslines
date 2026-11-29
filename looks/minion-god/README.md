@@ -2,7 +2,7 @@
 
 ![Minion God](preview.gif)
 
-A gold context bar over two lines, with stars that come and go in its empty part.
+A context bar over two lines, with stars that come and go in its empty part.
 
 It draws up to 82 columns with the sample values, and 99 when the context is nearly full, so the terminal needs at least 103 columns. It does not follow the width of the terminal.
 

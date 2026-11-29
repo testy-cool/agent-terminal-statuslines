@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gruvbox: three rows, each behind a thin edge, with gauges of dots. The edge of the gauge row turns amber or red.
+// Cockpit: two columns: the context, week and compaction gauges on the left, the models, folder and session on the right.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.
 const CUSTOM = {
@@ -14,7 +14,7 @@ const CUSTOM = {
 const R = '\x1b[0m', B = '\x1b[1m', ANSI = /\x1b\[[0-9;]*m/g;
 const rgb = (c) => `\x1b[38;2;${c.join(';')}m`;
 const hex = (h) => rgb([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
-const T = { chrome: hex('#665c54'), label: hex('#a89984'), live: hex('#ebdbb2'), cyan: hex('#83a598'), violet: hex('#d3869b'), slate: hex('#458588'), amber: hex('#fabd2f'), red: hex('#fb4934'), green: hex('#b8bb26') };
+const T = { chrome: hex('#565f89'), label: hex('#9aa5ce'), live: hex('#e6edf3'), cyan: hex('#7dcfff'), violet: hex('#bb9af7'), slate: hex('#3d59a1'), amber: hex('#e0af68'), red: hex('#f7768e'), green: hex('#9ece6a') };
 const lab = (x) => `${T.label}${x}${R}`;
 const val = (x) => `${T.live}${x}${R}`;
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -39,6 +39,8 @@ function cut(s, w) {
   return out + R;
 }
 
+const pad = (s, w) => { const c = cut(s, w); return c + ' '.repeat(Math.max(0, w - vis(c))); };
+
 // Left text, then the right text at the edge; the left one is cut first.
 function spread(l, r, w) {
   if (!r) return cut(l, w);
@@ -48,6 +50,10 @@ function spread(l, r, w) {
   return left + ' '.repeat(w - vis(left) - vis(r)) + r;
 }
 
+const bar = (pct, w, col, on, off) => {
+  const f = clamp(Math.round((pct / 100) * w), 0, w);
+  return `${col}${on.repeat(f)}${R}${T.chrome}${off.repeat(w - f)}${R}`;
+};
 const spaced = (ms) => {
   const n = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(n / 86400), h = Math.floor((n % 86400) / 3600);
   return d ? `${d}d ${h}h` : `${h}h ${two(Math.floor((n % 3600) / 60))}m`;
@@ -72,10 +78,6 @@ function facts(input, now) {
 
 const ctxCol = (f) => (f.pct === null ? T.label : level(f.pct, 50, 80));
 const weekCol = (f) => (f.week ? level(f.week.pct, 70, 90) : T.label);
-const severity = (f) => {
-  const all = [ctxCol(f), weekCol(f)];
-  return all.find((c) => c === T.red) ?? all.find((c) => c === T.amber) ?? T.cyan;
-};
 // The context has reached the share where it is compacted.
 const full = (f) => Boolean(CUSTOM.compact) && f.pct !== null && f.pct >= CUSTOM.compact.at;
 const mark = (f) => (full(f) && CUSTOM.compact.auto ? ` ${T.amber}⟳ auto-compact${R}` : '');
@@ -116,22 +118,15 @@ function weekSeg(f, gauge, room, word = 'wk') {
 }
 
 const compactMode = () => (CUSTOM.compact.auto ? lab('auto') : `${T.amber}manual${R}`);
-const compactPair = () => { const c = CUSTOM.compact; return c ? `${T.violet}◈ ${c.cut}${R}${T.chrome}/${R}${T.slate}${c.at}${R} ${compactMode()}` : ''; };
-const edge = (col) => ` ${col}▎${R} `;
-
-const braille = (pct, w, col) => {
-  const steps = clamp(Math.round((pct / 100) * w * 2), 0, w * 2), whole = Math.floor(steps / 2), half = steps % 2;
-  return `${col}${'⣿'.repeat(whole)}${half ? '⡇' : ''}${R}${T.chrome}${'⣀'.repeat(w - whole - half)}${R}`;
-};
 
 function draw(input, columns, now) {
-  const f = facts(input, now), g = (p, c) => braille(p, 6, c);
-  const start = [ctxSeg(f, g), compactPair()].filter(Boolean).join('  ') + '  ';
-  return [
-    edge(T.chrome) + spread(place(f), routerFit(f, 77), 77),
-    edge(severity(f)) + start + weekSeg(f, g, 77 - vis(start)),
-    edge(CUSTOM.tasks?.needYou > 0 ? T.amber : T.chrome) + spread(session(f), tasks(), 77),
-  ].map((l) => cut(l, 80));
+  const f = facts(input, now), LEFT = 34, RIGHT = 44, g = (p, c) => bar(p, 8, c, '▰', '▱'), c = CUSTOM.compact;
+  const cutBar = c ? `${T.violet}${'▰'.repeat(clamp(Math.round((c.cut / 100) * 8), 0, 8))}${T.slate}${'▰'.repeat(8 - clamp(Math.round((c.cut / 100) * 8), 0, 8))}${R}` : '';
+  const mem = c ? `${lab('mem')} ${cutBar} ${T.live}${String(c.cut).padStart(3)}%${R} ${lab('at')} ${T.slate}${c.at}%${R} ${compactMode()}` : '';
+  const left = [ctxSeg(f, g), weekSeg(f, g, LEFT - 1, 'wk '), mem].map((s) => pad(` ${s}`, LEFT));
+  const here = vis(place(f)) <= RIGHT ? place(f) : place({ ...f, folder: f.folder.split('/').pop() });
+  const right = [cut(router(f, true), RIGHT), cut(here, RIGHT), spread(vis(session(f)) + vis(tasks()) + 2 <= RIGHT ? session(f) : session(f).split(` ${T.chrome}·`)[0], tasks(), RIGHT)];
+  return left.map((l, i) => `${l}${T.chrome}│${R} ${right[i]}`);
 }
 
 let text = '';

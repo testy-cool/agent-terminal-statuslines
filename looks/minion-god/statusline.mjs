@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Minion God: a gold context bar over two lines, with stars that come and go in its empty part.
+// Minion God: a context bar over two lines, with stars that come and go in its empty part.
 // Claude Code runs this every second (refreshInterval), and each run draws the next frame.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.

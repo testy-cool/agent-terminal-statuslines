@@ -10,19 +10,20 @@ Status of this document: approved on 2026-11-29.
 ## Scope
 
 The repository is https://github.com/testy-cool/agent-terminal-statuslines. The
-first version holds twelve looks. The layouts are the owner's own. Some
-color palettes come from known themes, and each README credits its theme.
+first version holds twelve looks. The layouts are the owner's own. A
+look is named after its layout, never after its color scheme. Some color
+palettes come from known themes, and each README credits its theme.
 
 | Look | Agent | Picture | Width drawn on the card |
 |---|---|---|---|
-| Grok Night | Claude Code | still | 80 columns |
-| Tokyo Night | Claude Code | still | 80 columns |
-| Obsidian | Claude Code | still | 80 columns |
-| Gruvbox | Claude Code | still | 80 columns |
-| Nord | Claude Code | still | 80 columns |
-| btop Thermal | Claude Code | still | 80 columns |
-| Moss | Claude Code | still | 80 columns |
-| Bright | Claude Code | still | natural width, at most 96 columns |
+| Panels | Claude Code | still | 80 columns |
+| Cockpit | Claude Code | still | 80 columns |
+| Ribbon | Claude Code | still | 80 columns |
+| Rail | Claude Code | still | 80 columns |
+| Editorial | Claude Code | still | 80 columns |
+| Frame | Claude Code | still | 80 columns |
+| Context and week | Claude Code | still | 80 columns |
+| Plain | Claude Code | still | natural width, at most 96 columns |
 | Minion God | Claude Code | GIF | 86 columns |
 | Moonlit | Claude Code, Pi | GIF | 80 columns |
 | Timeblock | Claude Code, Pi | GIF | 80 columns |
@@ -31,12 +32,12 @@ color palettes come from known themes, and each README credits its theme.
 The picture is that wide. An animated look may draw fewer columns than its
 picture, and the rest of the picture stays empty.
 
-Bright is a table as wide as its values, so its width is measured from the
+Plain is a table as wide as its values, so its width is measured from the
 sample session at `COLUMNS=100`.
 
 Claude Code cuts a status line at four columns less than the terminal. The
-script therefore sets `COLUMNS` to the picture width plus four. Tokyo Night,
-Obsidian, Gruvbox and Nord always draw 80 columns, so their READMEs say they
+script therefore sets `COLUMNS` to the picture width plus four. Cockpit,
+Ribbon, Rail and Editorial always draw 80 columns, so their READMEs say they
 need an 84-column terminal. The animated looks do not read `COLUMNS` either,
 and their READMEs give the width each one needs. No layout is changed to fit.
 
@@ -57,7 +58,7 @@ looks/<slug>/
   pi.ts                      Pi looks
   preview.png                every look; first frame for an animated look
   preview.gif                animated looks
-  preview-wide.png           Grok Night, btop Thermal and Moss, 120 columns
+  preview-wide.png           Panels, Frame and Context and week, 120 columns
 looks/geddan/
   pi.ts                      the copper pot that shows context
   player.ts                  plays the dancer frames inside the Pi portrait
@@ -129,19 +130,28 @@ footer shows the owner's project and session names.
 `testy.cool/tools/agent-terminal-statuslines` has the title "Terminal agent
 status lines" and the line "Copy the layout, connect your own data."
 
-Cards sit two to a row on a wide screen and one to a row below that. A card has
-the picture in a plain terminal window, the name, the agent ("Claude Code", "Pi", or "Claude Code, Pi"),
-and a "Copy link" button that copies the look's GitHub folder. A card opens
-`testy.cool/tools/agent-terminal-statuslines/<slug>`, which has the large
-picture (`preview-wide.png` where the look has one), the code, and a link to
-GitHub.
+Each look is drawn as HTML text, with the agent's input box. Claude Code draws
+its status line below the input, and Pi draws Geddan above it. The animated
+looks change frame on the page. The owner asked for HTML on 2026-11-29, in place
+of pictures.
 
-When a screen is narrower than a picture, the picture scrolls inside its
-window. It is never shrunk below 12px text, and the page itself does not scroll
-sideways.
+Every look has 14px text on both pages. A look wider than 66 columns takes a
+whole row, and the shorter ones sit two to a row on a wide screen. Under a card, one line has the name,
+the agent ("Claude Code", "Pi", or "Claude Code, Pi") and a "Copy link" button
+that copies the look's GitHub folder. A card opens
+`testy.cool/tools/agent-terminal-statuslines/<slug>`, which has the
+drawing, the code, and a link to GitHub. Panels, Frame and Context and week are
+drawn for 124 terminal columns.
 
-A script in the site copies `looks/` from GitHub at a pinned commit into the
-site's static files, and the site is built as a static export as today. A
+The preview of a shared link is a picture, 1200 by 630, shot from the HTML of
+the page. The gallery's own picture has three looks.
+
+When a screen is narrower than a drawing, the drawing scrolls inside its
+window. Its text is never below 12px, and the page itself does not scroll
+sideways. The page has a small web font, so that every glyph is one cell wide.
+
+A script in the site copies `looks/` from GitHub at a pinned commit, runs each
+look and writes its rows into the site's files, and the site is built as a static export as today. A
 change to a look appears after the script runs again and the site is deployed.
 The copy script fails with the name of the look when a picture or file is
 missing.
@@ -165,7 +175,7 @@ missing.
 
 ## Order of work
 
-1. Grok Night, with its picture and README, shown to the owner.
+1. Panels, with its picture and README, shown to the owner.
 2. The other seven still looks.
 3. The four animated looks.
 4. The testy.cool page as a draft. It is deployed only after the owner approves
@@ -174,7 +184,7 @@ missing.
 ## Licenses
 
 MIT covers the code. It does not cover the dancer frames, and Geddan's README
-says so. Most of Grok Night's colors match the GrokNight theme of `xai-org/grok-build`,
+says so. Most of the colors in Panels match the GrokNight theme of `xai-org/grok-build`,
 which is under Apache-2.0, and `THIRD_PARTY.md` credits it and the Tokyo Night theme that its accents come
 from. Before the other looks are published, the plan checks which of their
 palettes come from a named theme and what its license asks for.

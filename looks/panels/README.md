@@ -1,10 +1,10 @@
-# Grok Night
+# Panels
 
-![Grok Night at 80 columns](preview.png)
+![Panels at 80 columns](preview.png)
 
-Two framed panels in greys hold what runs out (context, limits and models) on the left and the rest on the right, and below 108 terminal columns they become one frame.
+Two framed panels hold what runs out (context, limits and models) on the left and the rest on the right, and below 108 terminal columns they become one frame.
 
-![Grok Night at 120 columns](preview-wide.png)
+![Panels at 120 columns](preview-wide.png)
 
 ## Turn it on
 

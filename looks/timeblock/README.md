@@ -2,7 +2,7 @@
 
 ![Timeblock](preview.gif)
 
-A context bar of slots in blocks of four, with one silver slot that drifts along the open ones toward the fill, and a clock face that turns.
+A context bar of slots in blocks of four, with one slot that drifts along the open ones toward the fill, and a clock face that turns.
 
 It draws up to 61 columns with the sample values, so the terminal needs at least 65. It does not follow the width of the terminal.
 

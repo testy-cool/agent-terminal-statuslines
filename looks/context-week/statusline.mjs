@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// btop Thermal: one rounded frame with the session in the top border, the folder in the bottom one, and hairline gauges that shade from blue to red.
+// Context and week: two framed panels side by side, one for the context and one for the week. Under 100 terminal columns they become one frame.
 // Icons need a Nerd Font.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.
 const CUSTOM = {
   compact: { auto: true, cut: 65, at: 60 },           // when your setup compacts the context, in % of the window
+  history: [4, 6, 9, 13, 17, 22, 26, 31, 35, 38, 12, 15, 19, 23, 27, 30, 33, 36, 39, 41, 43, 45, 47, 49], // context % per turn
   models: [{ name: 'Fable', effort: 'high' }, { name: 'Opus 5.5' }, { name: 'Sonnet', effort: 'high' }, { name: 'Haiku 5.5' }],
   limits: [{ name: 'Fable week', used_percentage: 41, resets_at: 1796310000 }],
   project: 'storefront',
@@ -18,7 +19,7 @@ const CUSTOM = {
 const R = '\x1b[0m', B = '\x1b[1m', ANSI = /\x1b\[[0-9;]*m/g;
 const rgb = (c) => `\x1b[38;2;${c.join(';')}m`;
 const hex = (h) => rgb([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
-const T = { chrome: hex('#5a6272'), label: hex('#aab2c0'), live: hex('#eceff4'), cyan: hex('#64d2ff'), amber: hex('#f5b851'), red: hex('#ff6b6b'), green: hex('#72efdd'), quiet: hex('#4c566a'), brand: hex('#d97757') };
+const T = { chrome: hex('#6d8278'), label: hex('#9aa8a0'), live: hex('#dce3de'), cyan: hex('#5f9e86'), amber: hex('#e0b04f'), red: hex('#e05a47'), green: hex('#a7e3c4'), calm: hex('#3d4742'), brand: hex('#d97757') };
 const EFFORT = { low: hex('#4cc9f0'), medium: hex('#72efdd'), high: hex('#f5b851'), xhigh: hex('#fa9160'), max: hex('#ff6b6b') };
 const DOT = ` ${T.chrome}·${R} `;
 const lab = (x) => `${T.label}${x}${R}`;
@@ -83,6 +84,19 @@ function even(items, w, indent = 0) {
   return [];
 }
 
+// The context over the last turns, two turns to a cell, as one row of a two-row graph.
+function graph(history, lo, hi) {
+  const CELLS = 12, LEFT = [0, 0x40, 0x44, 0x46, 0x47], RIGHT = [0, 0x80, 0xa0, 0xb0, 0xb8];
+  const last = history.slice(-CELLS * 2), all = [...Array(CELLS * 2 - last.length).fill(null), ...last];
+  const lvl = (v) => (v === null || v <= lo ? 0 : Math.min(4, Math.ceil(((v - lo) / (hi - lo)) * 4)));
+  let out = '';
+  for (let i = 0; i < all.length; i += 2) {
+    const a = lvl(all[i]), b = lvl(all[i + 1]);
+    out += `${a || b ? heat(Math.max(all[i] ?? 0, all[i + 1] ?? 0) / 100) : T.calm}${String.fromCharCode(0x2800 | LEFT[a] | RIGHT[b])}${R}`;
+  }
+  return out;
+}
+
 const spaced = (ms) => {
   const n = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(n / 86400), h = Math.floor((n % 86400) / 3600);
   return d ? `${d}d ${h}h` : `${h}h ${two(Math.floor((n % 3600) / 60))}m`;
@@ -137,63 +151,63 @@ const rule = (f) => {
 const limitText = (x) => `${lab(x.name)} ${calm(level(x.pct, 70, 90))}${x.pct}%${R}`;
 const index = () => (CUSTOM.index ?? []).map((x, i) => (i ? [DOT, lab(x)] : lab(`index ${x}`)));
 
-const GRADIENT = [[76, 201, 240], [114, 239, 221], [245, 184, 81], [255, 107, 107]];
-function shade(x) {
-  const k = Math.min(GRADIENT.length - 2, Math.floor(x * (GRADIENT.length - 1)));
-  return mix(GRADIENT[k], GRADIENT[k + 1], x * (GRADIENT.length - 1) - k);
-}
-// A hairline gauge. The mark shows where compaction starts and turns amber once the gauge reaches it.
-function meter(pct, at = null) {
-  const CELLS = 12, fill = (pct / 100) * CELLS, whole = Math.floor(fill), tick = at === null ? -1 : Math.round((at / 100) * (CELLS - 1));
+const HEAT = [[79, 184, 122], [224, 176, 79], [224, 90, 71]];
+const heat = (x) => (x < 0.5 ? mix(HEAT[0], HEAT[1], x * 2) : mix(HEAT[1], HEAT[2], (x - 0.5) * 2));
+// A gauge of squares. The mark shows where compaction starts and turns amber once the gauge reaches it.
+function meter(pct, cells, at = null) {
+  const fill = Math.round((pct / 100) * cells), tick = at === null ? -1 : Math.round((at / 100) * (cells - 1));
   let out = '';
-  for (let i = 0; i < CELLS; i++) {
-    if (i === tick) out += pct >= at ? `${B}${T.amber}┃${R}` : `${T.label}╷${R}`;
-    else if (i < whole) out += `${shade(i / (CELLS - 1))}━${R}`;
-    else out += i === whole && fill - whole >= 0.45 ? `${shade(i / (CELLS - 1))}╸${R}` : `${T.quiet}─${R}`;
-  }
+  for (let i = 0; i < cells; i++) out += i === tick ? (pct >= at ? `${B}${T.amber}┃${R}` : `${T.label}╷${R}`) : i < fill ? `${heat(i / (cells - 1))}■${R}` : `${T.calm}▪${R}`;
   return out;
 }
 
-// The rows of the frame: a row whose two halves do not fit side by side is drawn as two.
-function frameRows(width) {
-  const inner = width - 4, indent = width < 60 ? 2 : 8;
-  const row = (l, r = '') => `${T.chrome}│${R} ${pad(spread(l, r, inner), inner)} ${T.chrome}│${R}`;
-  const rows = (left, right = []) => {
+// One framed panel: text set into the borders, and rows of a left part and a right part.
+function panel(w, col, top, body, bottom) {
+  const inner = w - 4, row = (l = '', r = '') => `${col}│${R} ${pad(spread(l, r, inner), inner)} ${col}│${R}`;
+  const rows = ([left, right = []]) => {
     const l = flow(left, 999).join(''), r = flow(right, 999).join('');
-    if (!l && !r) return [];
     if (vis(l) + (r ? vis(r) + 2 : 0) <= inner) return [row(l, r)];
-    const tail = !r ? [] : vis(r) <= inner - indent ? [' '.repeat(indent) + r] : flow(right, inner - indent).map((x) => ' '.repeat(indent) + x);
-    return [...flow(left, inner, indent), ...tail].map((x) => row(x));
+    return [...flow(left, inner, 2).map((x) => row(x)), ...(r ? flow(right, inner - 2).map((x) => row(`  ${x}`)) : [])];
   };
+  const fits = !top[1] || vis(top[0]) + vis(top[1]) + 9 <= w;
   const border = (a, z, l, r) => {
-    const left = cut(l, width - 6 - (r ? vis(r) + 3 : 0)), n = width - (left ? 5 : 2) - vis(left) - (r ? vis(r) + 3 : 0);
-    return `${T.chrome}${a}${left ? `─${R} ${left} ${T.chrome}` : ''}${'─'.repeat(Math.max(1, n))}${R}${r ? ` ${r} ${T.chrome}─` : T.chrome}${z}${R}`;
+    const left = l ? cut(l, w - 6 - (r ? vis(r) + 3 : 0)) : '', n = w - 2 - (left ? vis(left) + 3 : 0) - (r ? vis(r) + 3 : 0);
+    return `${col}${a}${left ? `─${R} ${left} ${col}` : ''}${'─'.repeat(Math.max(1, n))}${R}${r ? ` ${r} ${col}─` : col}${z}${R}`;
   };
-  return { inner, indent, row, rows, border };
+  return { blank: row(), lines: [border('╭', '╮', top[0], fits ? top[1] : ''), ...(fits ? [] : [row('', cut(top[1], inner))]), ...body.flatMap(rows), border('╰', '╯', bottom, '')] };
+}
+
+function contextPanel(f, w) {
+  const col = ctxCol(f), g = (lo, hi) => (CUSTOM.history ? [graph(CUSTOM.history, lo, hi)] : []), sub = [CUSTOM.project ? lab(CUSTOM.project) : '', branch(lab('\ue725'))].filter(Boolean);
+  const save = CUSTOM.saved ? ` ${lab(`\u{f0193} ${CUSTOM.saved}`)}` : '', name = `${B}${calm(col)}context${R} ${severity(f)}\uf1b0${R} ${f.session ? val(f.session) : lab('unnamed session')}`;
+  const ctx = f.pct === null ? lab('not measured yet') : `${meter(f.pct, 16, CUSTOM.compact?.at ?? null)} ${B}${calm(col)}${String(f.pct).padStart(2)}%${R}${mark(f)}`;
+  return panel(w, col === T.cyan ? T.chrome : col, [name + (vis(name + save) + 19 <= w ? save : ''), f.cache === null ? '' : lab(`cache ${f.cache}%`)], [
+    [[ctx], f.tokens ? [`${val(f.tokens)} ${lab('tokens')}`] : []],
+    ...(mode() || g(50, 100).length ? [[mode() ? [mode(), [DOT, rule(f)]] : [], g(50, 100)]] : []),
+    ...(sub.length || g(0, 50).length ? [[sub, g(0, 50)]] : []),
+    ...(index().length ? [[index()]] : []),
+  ], val(f.folder));
+}
+
+function weekPanel(f, w, bottom) {
+  const col = weekCol(f), t = CUSTOM.tasks, pill = t?.needYou > 0 ? ` \x1b[48;2;${HEAT[2].join(';')}m\x1b[38;2;19;22;21m ${t.needYou} need you ${R}` : '';
+  const week = f.week ? `${meter(f.week.pct, 16)} ${B}${calm(col)}${String(f.week.pct).padStart(2)}%${R}` : f.more.length ? '' : lab('no usage data');
+  return panel(w, col === T.cyan ? T.chrome : col, [`${B}${calm(col)}week${R}${t ? ` ${lab(`${t.open} tasks`)}${pill}` : ''}`, ''], [
+    [[week], f.reset === null ? [] : [`${lab('resets in')} ${val(spaced(f.reset))}`]],
+    ...f.more.map((x) => [[limitText(x)], [meter(x.pct, 10)]]),
+    ...even(models(f, '\uf2db '), w - 4).map((x) => [[x]]),
+  ], bottom);
 }
 
 function draw(input, columns, now) {
-  const f = facts(input, now), width = clamp((columns || 84) - 4, 34, 120), { inner, indent, row, rows, border } = frameRows(width);
-  const word = (x) => lab(x.padEnd(8)), t = CUSTOM.tasks, dots = (list) => list.filter(Boolean).map((x, i) => (i ? [DOT, x] : x));
-  const name = `${severity(f)}\uf1b0${R} ${f.session ? val(f.session) : lab('unnamed session')}${CUSTOM.saved ? lab(` (${CUSTOM.saved})`) : ''}${CUSTOM.project ? ` ${lab('·')} ${lab(CUSTOM.project)}` : ''}`;
-  const used = dots([f.tokens ? `${val(f.tokens)} ${lab('tokens')}` : '', f.cache === null ? '' : `${T.cyan}cache ${f.cache}%${R}`]);
-  const usedText = flow(used, 999).join(''), usedTop = vis(name) + vis(usedText) + 10 <= width;
-  const ctx = f.pct === null ? word('context') + lab('not measured yet')
-    : `${word('context')}${meter(f.pct, CUSTOM.compact?.at ?? null)} ${calm(ctxCol(f))}${String(f.pct).padStart(3)}%${R}${mark(f)}`;
-  const week = f.week ? `${word('week')}${meter(f.week.pct)} ${calm(weekCol(f))}${String(f.week.pct).padStart(3)}%${R}` : word('week') + (f.more.length ? '' : lab('no usage data'));
-  const tail = dots([...f.more.map(limitText), f.reset === null ? '' : `${lab('resets in')} ${val(spaced(f.reset))}`]);
-  const pill = t?.needYou > 0 ? `\x1b[48;2;58;44;22m\x1b[38;2;255;209;122m ${t.needYou} need you ${R}` : '';
-  const list = models(f).map((x, i) => (i ? x : word('models') + x)), counts = index();
-  const listRows = vis(flow(list, 999).join('')) + vis(flow(counts, 999).join('')) + 2 <= inner ? rows(list, counts) : [...even(list, inner, indent).map((x) => row(x)), ...rows(counts)];
-  const br = branch(lab('branch')), whole = [val(f.folder), br ? `${lab('(')}${br}${lab(')')}` : ''].filter(Boolean).join(' '), fits = vis(whole) + 10 <= width;
-  return [
-    border('╭', '╮', name, usedTop ? usedText : ''),
-    ...rows([ctx, ...dots([mode(), rule(f)]), ...(usedTop ? [] : used)], [pill, t ? lab(`${t.open} tasks`) : '']),
-    ...rows([week, ...tail], CUSTOM.account ? [lab(CUSTOM.account)] : []),
-    ...listRows,
-    ...(fits || !br ? [] : rows([br])),
-    border('╰', '╯', fits ? whole : val(f.folder), ''),
-  ];
+  const f = facts(input, now), width = clamp((columns || 84) - 4, 34, 120), account = CUSTOM.account ? lab(CUSTOM.account) : '';
+  if (width < 96) {
+    const a = contextPanel(f, width).lines, b = weekPanel(f, width, [f.folder ? val(f.folder) : '', account].filter(Boolean).join(DOT)).lines;
+    return [...a.slice(0, -1), b[0].replace('╭', '├').replace(/╮(?!.*╮)/, '┤'), ...b.slice(1)];
+  }
+  const lw = Math.ceil((width - 1) / 2), a = contextPanel(f, lw), b = weekPanel(f, width - 1 - lw, account), n = Math.max(a.lines.length, b.lines.length);
+  const fill = (p) => [...p.lines.slice(0, -1), ...Array(n - p.lines.length).fill(p.blank), p.lines.at(-1)], x = fill(a), y = fill(b);
+  return x.map((l, i) => `${l} ${y[i]}`);
 }
 
 let text = '';

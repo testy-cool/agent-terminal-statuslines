@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Nord: three rows with hairline gauges and a two-tone compaction bar. The edges light up only when something needs you.
+// Ribbon: three rows without a frame: the folder and models, one row of hairline gauges, the session and tasks.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.
 const CUSTOM = {
@@ -14,7 +14,7 @@ const CUSTOM = {
 const R = '\x1b[0m', B = '\x1b[1m', ANSI = /\x1b\[[0-9;]*m/g;
 const rgb = (c) => `\x1b[38;2;${c.join(';')}m`;
 const hex = (h) => rgb([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
-const T = { chrome: hex('#4c566a'), label: hex('#a3acbd'), live: hex('#eceff4'), cyan: hex('#88c0d0'), violet: hex('#b48ead'), slate: hex('#5e81ac'), amber: hex('#ebcb8b'), red: hex('#d57780'), green: hex('#a3be8c'), quiet: hex('#434c5e') };
+const T = { chrome: hex('#4f5361'), label: hex('#8b90a0'), live: hex('#f2f4f8'), cyan: hex('#6bc5f8'), violet: hex('#a78bfa'), slate: hex('#4a5275'), amber: hex('#f5b851'), red: hex('#f4687a'), green: hex('#5ce0a0') };
 const lab = (x) => `${T.label}${x}${R}`;
 const val = (x) => `${T.live}${x}${R}`;
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -76,10 +76,6 @@ function facts(input, now) {
 
 const ctxCol = (f) => (f.pct === null ? T.label : level(f.pct, 50, 80));
 const weekCol = (f) => (f.week ? level(f.week.pct, 70, 90) : T.label);
-const severity = (f) => {
-  const all = [ctxCol(f), weekCol(f)];
-  return all.find((c) => c === T.red) ?? all.find((c) => c === T.amber) ?? T.cyan;
-};
 // The context has reached the share where it is compacted.
 const full = (f) => Boolean(CUSTOM.compact) && f.pct !== null && f.pct >= CUSTOM.compact.at;
 const mark = (f) => (full(f) && CUSTOM.compact.auto ? ` ${T.amber}⟳ auto-compact${R}` : '');
@@ -119,18 +115,13 @@ function weekSeg(f, gauge, room, word = 'wk') {
   return vis(out) + vis(reset) <= room ? out + reset : out;
 }
 
-const edge = (col) => ` ${col}▎${R} `;
+const compactMode = () => (CUSTOM.compact.auto ? lab('auto') : `${T.amber}manual${R}`);
+const compactPair = () => { const c = CUSTOM.compact; return c ? `${T.violet}◈ ${c.cut}${R}${T.chrome}/${R}${T.slate}${c.at}${R} ${compactMode()}` : ''; };
 
 function draw(input, columns, now) {
-  const f = facts(input, now), g = (p, c) => bar(p, 6, c, '━', '─'), pipe = ` ${T.chrome}│${R} `, c = CUSTOM.compact, sev = severity(f);
-  const n = c ? clamp(Math.round((c.cut / 100) * 5), 0, 5) : 0;
-  const mem = c ? `${lab('mem')} ${T.violet}${'━'.repeat(n)}${T.slate}${'─'.repeat(5 - n)}${R} ${T.violet}${c.cut}${R}${T.chrome}/${R}${T.slate}${c.at}${R}` : '';
-  const start = [ctxSeg(f, g), mem].filter(Boolean).join(pipe) + pipe;
-  return [
-    edge(T.quiet) + spread(routerFit(f, 77), place(f), 77),
-    edge(sev === T.cyan ? T.quiet : sev) + start + weekSeg(f, g, 77 - vis(start)),
-    edge(CUSTOM.tasks?.needYou > 0 ? T.amber : T.quiet) + spread(session(f), tasks(), 77),
-  ].map((l) => cut(l, 80));
+  const f = facts(input, now), g = (p, c) => bar(p, 6, c, '━', '─'), pipe = ` ${T.chrome}│${R} `;
+  const start = [ctxSeg(f, g), compactPair()].filter(Boolean).join(pipe) + pipe;
+  return [` ${spread(place(f), routerFit(f, 79), 79)}`, ` ${start}${weekSeg(f, g, 79 - vis(start))}`, ` ${spread(session(f), tasks(), 79)}`].map((l) => cut(l, 80));
 }
 
 let text = '';

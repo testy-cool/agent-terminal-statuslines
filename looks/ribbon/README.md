@@ -1,6 +1,6 @@
-# Obsidian
+# Ribbon
 
-![Obsidian at 80 columns](preview.png)
+![Ribbon at 80 columns](preview.png)
 
 Three rows without a frame: the folder and models, one row of hairline gauges, the session and tasks.
 

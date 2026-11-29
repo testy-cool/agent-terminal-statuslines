@@ -4,37 +4,37 @@ Status lines for terminal coding agents. Pick one from its picture, give its lin
 
 Each look is one file with made-up values at the top, and its README says which values to replace.
 
-## Grok Night
+## Panels
 
-[![Grok Night](looks/grok-night/preview.png)](looks/grok-night)
+[![Panels](looks/panels/preview.png)](looks/panels)
 
-## Tokyo Night
+## Cockpit
 
-[![Tokyo Night](looks/tokyo-night/preview.png)](looks/tokyo-night)
+[![Cockpit](looks/cockpit/preview.png)](looks/cockpit)
 
-## Obsidian
+## Ribbon
 
-[![Obsidian](looks/obsidian/preview.png)](looks/obsidian)
+[![Ribbon](looks/ribbon/preview.png)](looks/ribbon)
 
-## Gruvbox
+## Rail
 
-[![Gruvbox](looks/gruvbox/preview.png)](looks/gruvbox)
+[![Rail](looks/rail/preview.png)](looks/rail)
 
-## Nord
+## Editorial
 
-[![Nord](looks/nord/preview.png)](looks/nord)
+[![Editorial](looks/editorial/preview.png)](looks/editorial)
 
-## btop Thermal
+## Frame
 
-[![btop Thermal](looks/btop-thermal/preview.png)](looks/btop-thermal)
+[![Frame](looks/frame/preview.png)](looks/frame)
 
-## Moss
+## Context and week
 
-[![Moss](looks/moss/preview.png)](looks/moss)
+[![Context and week](looks/context-week/preview.png)](looks/context-week)
 
-## Bright
+## Plain
 
-[![Bright](looks/bright/preview.png)](looks/bright)
+[![Plain](looks/plain/preview.png)](looks/plain)
 
 ## Minion God
 

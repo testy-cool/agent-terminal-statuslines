@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Moonlit: a rose to lilac bar with a crescent moon at its edge, and stars that come and go in the empty part.
+// Moonlit: a context bar with a crescent moon at its edge, and stars that come and go in the empty part.
 // Claude Code runs this every second (refreshInterval), and each run draws the next frame.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.

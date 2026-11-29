@@ -1,12 +1,10 @@
-# btop Thermal
+# Cockpit
 
-![btop Thermal at 80 columns](preview.png)
+![Cockpit at 80 columns](preview.png)
 
-One rounded frame with the session in the top border, the folder in the bottom one, and hairline gauges that shade from blue to red.
+Two columns: the context, week and compaction gauges on the left, the models, folder and session on the right.
 
-![btop Thermal at 120 columns](preview-wide.png)
-
-It follows the width of the terminal, up to 120 columns.
+It always draws 80 columns, so the terminal needs at least 84.
 
 ## Turn it on
 
@@ -16,7 +14,7 @@ Save `statusline.mjs`, then add this to `~/.claude/settings.json`:
 { "statusLine": { "type": "command", "command": "node ~/.claude/statusline.mjs" } }
 ```
 
-It needs Node 22 and a [Nerd Font](https://www.nerdfonts.com) for the icons.
+It needs Node 22.
 
 ## Connect your own data
 
@@ -27,10 +25,7 @@ Claude Code sends the context, the cache share, the 5-hour and weekly limits, th
 - a weekly limit for one model
 - the project
 - the branch
-- the age of the last save
-- the index counts
 - the tasks
-- the account
 
 Replace them with your own, or set a value to `null` to leave it out.
 
@@ -38,4 +33,4 @@ Replace them with your own, or set a value to `null` to leave it out.
 
 The context turns amber at 50% and red at 80%. The limits turn amber at 70% and red at 90%.
 
-The frame and the shaded gauges are inspired by [btop](https://github.com/aristocratos/btop), and no code or theme file comes from it.
+The colors come from the [Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme) theme by Enkia, except the text color.

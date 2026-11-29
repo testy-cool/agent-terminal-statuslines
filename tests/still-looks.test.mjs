@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, 'sample-session.json'), 'utf8'));
-const FIXED = ['tokyo-night', 'obsidian', 'gruvbox', 'nord'], FRAMED = ['btop-thermal', 'moss'], LOOKS = [...FIXED, ...FRAMED, 'bright'];
+const FIXED = ['cockpit', 'ribbon', 'rail', 'editorial'], FRAMED = ['frame', 'context-week'], LOOKS = [...FIXED, ...FRAMED, 'plain'];
 const clean = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 const COLS = (l) => [...l].reduce((n, ch) => n + (/[ぁ-꓏가-힣]|\p{Emoji_Presentation}/u.test(ch) ? 2 : 1), 0);
 function run(look, input, columns, env = {}, cwd = ROOT) {
@@ -64,23 +64,23 @@ for (const look of LOOKS) test(`${look}: the week changes colour at 70% and 90%`
   const [a, b, c, d, e] = [11, 69, 70, 89, 90].map(colour);
   assert.equal(a, b); assert.equal(c, d); assert.equal(new Set([a, c, e]).size, 3);
 });
-test('the edges of Gruvbox and Nord light up when something needs you', () => {
-  for (const look of ['gruvbox', 'nord']) {
+test('the edges of Rail and Editorial light up when something needs you', () => {
+  for (const look of ['rail', 'editorial']) {
     const edge = (pct) => run(look, edit((s) => { s.context_window.used_percentage = pct; s.rate_limits.seven_day.used_percentage = 5; }), 84).split('\n')[1].match(/\x1b\[38;2;([0-9;]+)m▎/)[1];
     assert.equal(new Set([20, 60, 95].map(edge)).size, 3, look);
   }
 });
-test("Moss's panels stand side by side from 100 columns", () => {
-  assert.deepEqual([99, 100].map((c) => lines(run('moss', SAMPLE, c))[0].split('╭').length - 1), [1, 2]);
+test("Context and week's panels stand side by side from 100 columns", () => {
+  assert.deepEqual([99, 100].map((c) => lines(run('context-week', SAMPLE, c))[0].split('╭').length - 1), [1, 2]);
 });
-test('the gauges of btop Thermal and Moss shade from cell to cell', () => {
-  for (const [look, cell] of [['btop-thermal', '━'], ['moss', '■']]) {
+test('the gauges of Frame and Context and week shade from cell to cell', () => {
+  for (const [look, cell] of [['frame', '━'], ['context-week', '■']]) {
     const colours = [...run(look, withPct(95), 124).matchAll(new RegExp(`\\x1b\\[38;2;([0-9;]+)m${cell}`, 'g'))].map((m) => m[1]);
     assert.ok(new Set(colours).size >= 8, look);
   }
 });
 test('the wide looks show every limit', () => {
-  for (const look of [...FRAMED, 'bright']) for (const text of ['Fable week', '41%', '5-hour', '34%', '3h 00m']) assert.ok(lines(run(look, SAMPLE, 124)).join('\n').includes(text), `${look} ${text}`);
+  for (const look of [...FRAMED, 'plain']) for (const text of ['Fable week', '41%', '5-hour', '34%', '3h 00m']) assert.ok(lines(run(look, SAMPLE, 124)).join('\n').includes(text), `${look} ${text}`);
 });
 test('a reset time in the far future is left out', () => {
   for (const look of LOOKS) {

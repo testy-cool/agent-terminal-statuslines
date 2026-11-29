@@ -4,11 +4,11 @@ The MIT license in `LICENSE` covers the code in this repository.
 
 ## Colors
 
-- Grok Night: most colors match the GrokNight theme of [xai-org/grok-build](https://github.com/xai-org/grok-build), Apache-2.0. That theme takes its accents from Tokyo Night.
-- Tokyo Night: colors from [enkia/tokyo-night-vscode-theme](https://github.com/enkia/tokyo-night-vscode-theme), MIT, copyright (c) 2018-present Enkia.
-- Gruvbox: colors from [morhetz/gruvbox](https://github.com/morhetz/gruvbox) by Pavel Pertsev, MIT/X11.
-- Nord: colors from [nordtheme/nord](https://github.com/nordtheme/nord), MIT, copyright (c) 2016-present Sven Greb. Two colors are changed.
-- btop Thermal: inspired by the look of [aristocratos/btop](https://github.com/aristocratos/btop), Apache-2.0. No code or theme file is copied.
+- Panels: most colors match the GrokNight theme of [xai-org/grok-build](https://github.com/xai-org/grok-build), Apache-2.0. That theme takes its accents from Tokyo Night.
+- Cockpit: colors from the Tokyo Night theme, [enkia/tokyo-night-vscode-theme](https://github.com/enkia/tokyo-night-vscode-theme), MIT, copyright (c) 2018-present Enkia.
+- Rail: colors from [morhetz/gruvbox](https://github.com/morhetz/gruvbox) by Pavel Pertsev, MIT/X11.
+- Editorial: colors from [nordtheme/nord](https://github.com/nordtheme/nord), MIT, copyright (c) 2016-present Sven Greb. Two colors are changed.
+- Frame: inspired by the look of [aristocratos/btop](https://github.com/aristocratos/btop), Apache-2.0. No code or theme file is copied.
 
 ## Pi portrait
 

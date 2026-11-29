@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bright: a table of eight rows in whole words: a label and three columns divided by lines. A narrow terminal gets the same rows without columns.
+// Rail: three rows, each behind a thin edge, with gauges of dots. The edge of the gauge row turns amber or red.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.
 const CUSTOM = {
@@ -8,18 +8,13 @@ const CUSTOM = {
   limits: [{ name: 'Fable week', used_percentage: 41, resets_at: 1796310000 }],
   project: 'storefront',
   branch: { name: 'main', ahead: 2 },
-  saved: '5m',
-  account: 'Claude login',
-  index: ['3 repos', '842 files', '5120 symbols'],
   tasks: { open: 18, needYou: 2 },
 };
 
 const R = '\x1b[0m', B = '\x1b[1m', ANSI = /\x1b\[[0-9;]*m/g;
 const rgb = (c) => `\x1b[38;2;${c.join(';')}m`;
 const hex = (h) => rgb([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
-const T = { chrome: hex('#7a8290'), label: hex('#b8c0cc'), live: hex('#ffffff'), cyan: hex('#7dcfff'), amber: hex('#f0b860'), red: hex('#ff7a8a'), green: hex('#9ece6a'), brand: hex('#d97757') };
-const EFFORT = { low: hex('#4cc9f0'), medium: hex('#72efdd'), high: hex('#f5b851'), xhigh: hex('#fa9160'), max: hex('#ff6b6b') };
-const DOT = ` ${T.chrome}·${R} `;
+const T = { chrome: hex('#665c54'), label: hex('#a89984'), live: hex('#ebdbb2'), cyan: hex('#83a598'), violet: hex('#d3869b'), slate: hex('#458588'), amber: hex('#fabd2f'), red: hex('#fb4934'), green: hex('#b8bb26') };
 const lab = (x) => `${T.label}${x}${R}`;
 const val = (x) => `${T.live}${x}${R}`;
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -32,7 +27,6 @@ const vis = (s) => [...s.replace(ANSI, '')].reduce((n, ch) => n + colsOf(ch), 0)
 const two = (n) => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const level = (pct, warn, crit) => (pct >= crit ? T.red : pct >= warn ? T.amber : T.cyan);
-const calm = (c) => (c === T.cyan ? T.live : c); // a number is coloured only when it warns
 
 // Cut a coloured string to w columns.
 function cut(s, w) {
@@ -45,27 +39,15 @@ function cut(s, w) {
   return out + R;
 }
 
-const pad = (s, w) => { const c = cut(s, w); return c + ' '.repeat(Math.max(0, w - vis(c))); };
-
-// Facts one after the other on as many lines as the width asks for. An item is a string or [separator, string].
-function flow(items, w, indent = 0) {
-  const lines = [];
-  let cur = '';
-  for (const it of items) {
-    const [sep, text] = Array.isArray(it) ? it : ['  ', it];
-    if (!text) continue;
-    if (cur && vis(cur) + vis(sep) + vis(text) <= w - (lines.length ? indent : 0)) { cur += sep + text; continue; }
-    if (cur) lines.push(cur);
-    cur = cut(text, w - (lines.length ? indent : 0));
-  }
-  if (cur) lines.push(cur);
-  return lines.map((l, i) => (i ? ' '.repeat(indent) + l : l));
+// Left text, then the right text at the edge; the left one is cut first.
+function spread(l, r, w) {
+  if (!r) return cut(l, w);
+  if (!l) return ' '.repeat(Math.max(0, w - vis(r))) + cut(r, w);
+  if (vis(r) > w - 8) return cut(`${l}  ${r}`, w);
+  const left = cut(l, w - vis(r) - 2);
+  return left + ' '.repeat(w - vis(left) - vis(r)) + r;
 }
 
-const bar = (pct, w, col, on, off) => {
-  const f = clamp(Math.round((pct / 100) * w), 0, w);
-  return `${col}${on.repeat(f)}${R}${T.chrome}${off.repeat(w - f)}${R}`;
-};
 const spaced = (ms) => {
   const n = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(n / 86400), h = Math.floor((n % 86400) / 3600);
   return d ? `${d}d ${h}h` : `${h}h ${two(Math.floor((n % 3600) / 60))}m`;
@@ -90,6 +72,10 @@ function facts(input, now) {
 
 const ctxCol = (f) => (f.pct === null ? T.label : level(f.pct, 50, 80));
 const weekCol = (f) => (f.week ? level(f.week.pct, 70, 90) : T.label);
+const severity = (f) => {
+  const all = [ctxCol(f), weekCol(f)];
+  return all.find((c) => c === T.red) ?? all.find((c) => c === T.amber) ?? T.cyan;
+};
 // The context has reached the share where it is compacted.
 const full = (f) => Boolean(CUSTOM.compact) && f.pct !== null && f.pct >= CUSTOM.compact.at;
 const mark = (f) => (full(f) && CUSTOM.compact.auto ? ` ${T.amber}⟳ auto-compact${R}` : '');
@@ -97,48 +83,55 @@ const branch = (icon) => {
   const b = CUSTOM.branch;
   return b ? `${icon} ${T.live}${b.name}${R} ${b.ahead > 0 ? lab(`↑${b.ahead}`) : `${T.green}✓${R}`}` : '';
 };
+
+// The model in use with the first letter of its effort, then the other models, or only how many there are.
+function router(f, tight = false) {
+  const rest = (CUSTOM.models ?? []).filter((m) => m && m.name !== f.model);
+  const head = f.model ? `${T.cyan}✦${R} ${B}${T.live}${f.model}${R}${f.effort ? lab(`·${f.effort[0]}`) : ''}` : lab('no model yet');
+  if (tight) return rest.length ? `${head} ${lab(`+${rest.length}`)}` : head;
+  return head + rest.map((m) => `  ${lab(m.name)}`).join('');
+}
+const routerFit = (f, w) => (vis(router(f)) + vis(place(f)) + 2 <= w ? router(f) : router(f, true));
+
+const place = (f) => [lab(f.folder), branch(`${T.chrome}⑂${R}`)].join(' ').trim();
 const session = (f) => `${f.session ? val(f.session) : lab('unnamed session')}${CUSTOM.project ? ` ${T.chrome}·${R} ${T.violet}${CUSTOM.project}${R}` : ''}`;
 const tasks = () => (CUSTOM.tasks ? `${lab(`${CUSTOM.tasks.open} tasks`)}${CUSTOM.tasks.needYou > 0 ? ` ${T.chrome}·${R} ${T.amber}${CUSTOM.tasks.needYou} need you${R}` : ''}` : '');
 
-// The model in use in its brand's colour, with its effort; the others in grey.
-function models(f, chip = '') {
-  const list = (CUSTOM.models ?? []).filter(Boolean);
-  const items = f.model && !list.some((m) => m.name === f.model) ? [{ name: f.model }, ...list] : list;
-  return items.map((m) => (m.name !== f.model ? lab([m.name, m.effort].filter(Boolean).join(' '))
-    : `${T.brand}${chip}${m.name}${R}${f.effort ? ` ${EFFORT[f.effort] ?? T.label}${f.effort}${R}` : ''}`));
+function ctxSeg(f, gauge) {
+  if (f.pct === null) return lab('ctx —');
+  const used = `${f.tokens ? ` ${lab(f.tokens)}` : ''}${f.cache === null ? '' : `${T.chrome}·${R}${T.cyan}${f.cache}%${R}`}`;
+  return `${lab('ctx')} ${gauge(f.pct, ctxCol(f))} ${ctxCol(f)}${f.pct}%${R}${mark(f) || used}`;
 }
 
-const limitText = (x) => `${lab(x.name)} ${calm(level(x.pct, 70, 90))}${x.pct}%${R}`;
-
-function table(f) {
-  const gauge = (pct, col) => `${bar(pct, 10, col, '▰', '▱')} ${col}${pct}%${R}`, c = CUSTOM.compact, t = CUSTOM.tasks, ms = models(f);
-  const need = t?.needYou > 0 ? `${DOT}${T.amber}${t.needYou} need you${R}` : '';
-  const ctx = f.pct === null ? [lab('not measured yet')] : [gauge(f.pct, ctxCol(f)) + mark(f), f.tokens ? `${val(f.tokens)} ${lab('tokens')}` : '', f.cache === null ? '' : `${lab('cache')} ${val(`${f.cache}%`)}`];
-  const week = !f.week && !f.more.length ? [lab('no usage data')] : [f.week ? gauge(f.week.pct, weekCol(f)) : '', f.more.map(limitText).join(DOT), f.reset === null ? '' : `${lab('resets')} ${val(spaced(f.reset))}`];
-  return [
-    ['context', ctx], ['week', week],
-    ['session', [(f.session ? val(f.session) : lab('unnamed session')) + (CUSTOM.saved ? lab(` (${CUSTOM.saved})`) : ''), CUSTOM.project ? lab(CUSTOM.project) : '', t ? lab(`${t.open} tasks`) + need : '']],
-    ['folder', [lab(f.folder), branch(lab('branch')), '']],
-    ['models', ms.length > 1 ? [ms[0], ms[1], ms.slice(2).join('  ')] : [ms[0] ?? '']],
-    ['compaction', c ? [c.auto ? val('auto') : `${T.amber}manual${R}`, `${lab('cut')} ${val(`${c.cut}%`)} ${lab('at')} ${val(`${c.at}%`)}`, ''] : []],
-    ['index', (CUSTOM.index ?? []).map(lab)],
-    ['account', CUSTOM.account ? [lab(CUSTOM.account)] : []],
-  ].filter(([, cells]) => cells.some((x) => vis(x)));
+// The week, then the other limits and the next reset as far as the room goes.
+function weekSeg(f, gauge, room, word = 'wk') {
+  const head = f.week ? `${lab(word)} ${gauge(f.week.pct, weekCol(f))} ${weekCol(f)}${f.week.pct}%${R}` : lab(f.more.length ? word.trimEnd() : `${word} —`);
+  const reset = f.reset === null ? '' : lab(` ↺${spaced(f.reset).replace(' ', '')}`);
+  let out = head;
+  for (const x of f.more) {
+    const next = ` ${lab(x.name.replace('-hour', 'h').slice(0, 3).trim().toLowerCase())} ${level(x.pct, 70, 90)}${x.pct}%${R}`;
+    if (vis(out) + vis(next) + vis(reset) <= room) out += next;
+  }
+  return vis(out) + vis(reset) <= room ? out + reset : out;
 }
+
+const compactMode = () => (CUSTOM.compact.auto ? lab('auto') : `${T.amber}manual${R}`);
+const compactPair = () => { const c = CUSTOM.compact; return c ? `${T.violet}◈ ${c.cut}${R}${T.chrome}/${R}${T.slate}${c.at}${R} ${compactMode()}` : ''; };
+const edge = (col) => ` ${col}▎${R} `;
+
+const braille = (pct, w, col) => {
+  const steps = clamp(Math.round((pct / 100) * w * 2), 0, w * 2), whole = Math.floor(steps / 2), half = steps % 2;
+  return `${col}${'⣿'.repeat(whole)}${half ? '⡇' : ''}${R}${T.chrome}${'⣀'.repeat(w - whole - half)}${R}`;
+};
 
 function draw(input, columns, now) {
-  const f = facts(input, now), width = clamp((columns || 84) - 4, 34, 120), rows = table(f), LABEL = 11, line = ` ${T.chrome}│${R} `;
-  const w = [30, 34, 24].map((cap, i) => Math.min(cap, Math.max(0, ...rows.filter(([, c]) => c.length > 1).map(([, c]) => vis(c[i] ?? '')))));
-  if (w[0] + w[1] + w[2] > width - 1 - LABEL - 9) {
-    const items = (c) => c.filter((x) => vis(x)).map((x, i) => (i ? [DOT, x] : x));
-    if (width < 60) return rows.flatMap(([word, c]) => { const [first, ...rest] = items(c); return flow([`${lab(word)} ${first}`, ...rest], width - 1, 2).map((l) => ` ${l}`); });
-    return rows.flatMap(([word, c]) => flow(items(c), width - LABEL - 4).map((l, i) => ` ${lab((i ? '' : word).padEnd(LABEL))}${line}${l}`));
-  }
-  return rows.map(([word, c]) => {
-    const head = ` ${lab(word.padEnd(LABEL))}${line}`;
-    if (c.length === 1) return head + cut(c[0], width - LABEL - 4);
-    return `${head}${pad(c[0], w[0])}${line}${pad(c[1] ?? '', w[1])}${line}${cut(c[2] ?? '', w[2])}`.trimEnd();
-  });
+  const f = facts(input, now), g = (p, c) => braille(p, 6, c);
+  const start = [ctxSeg(f, g), compactPair()].filter(Boolean).join('  ') + '  ';
+  return [
+    edge(T.chrome) + spread(place(f), routerFit(f, 77), 77),
+    edge(severity(f)) + start + weekSeg(f, g, 77 - vis(start)),
+    edge(CUSTOM.tasks?.needYou > 0 ? T.amber : T.chrome) + spread(session(f), tasks(), 77),
+  ].map((l) => cut(l, 80));
 }
 
 let text = '';

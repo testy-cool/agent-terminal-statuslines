@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Grok Night: two framed panels in greys. What runs out (context, limits, models) is on the left and the rest on the right.
+// Panels: two framed panels. What runs out (context, limits, models) is on the left and the rest on the right.
 // Under 108 terminal columns the two panels become one frame. Icons need a Nerd Font.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.

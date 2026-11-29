@@ -1,10 +1,10 @@
-# Moss
+# Context and week
 
-![Moss at 80 columns](preview.png)
+![Context and week at 80 columns](preview.png)
 
-Two framed panels side by side, the context and the week, each in the color of its own gauge. Under 100 terminal columns they become one frame.
+Two framed panels side by side, one for the context and one for the week. Under 100 terminal columns they become one frame.
 
-![Moss at 120 columns](preview-wide.png)
+![Context and week at 120 columns](preview-wide.png)
 
 It follows the width of the terminal, up to 120 columns.
 

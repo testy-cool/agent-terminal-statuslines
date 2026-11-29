@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SCRIPT = path.join(ROOT, 'looks/grok-night/statusline.mjs');
+const SCRIPT = path.join(ROOT, 'looks/panels/statusline.mjs');
 const SAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, 'sample-session.json'), 'utf8'));
 const clean = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 function run(input, columns, env = {}) {

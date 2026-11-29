@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Timeblock: a bar of slots in blocks of four, and one silver slot that drifts along the open ones toward the fill.
+// Timeblock: a bar of slots in blocks of four, and one slot that drifts along the open ones toward the fill.
 // Claude Code runs this every second (refreshInterval), and each run draws the next frame.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.

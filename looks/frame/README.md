@@ -1,10 +1,12 @@
-# Nord
+# Frame
 
-![Nord at 80 columns](preview.png)
+![Frame at 80 columns](preview.png)
 
-Three rows with hairline gauges and a two-tone compaction bar. The edges light up only when something needs you.
+One rounded frame with the session in the top border, the folder in the bottom one, and hairline gauges that shade as they fill.
 
-It always draws 80 columns, so the terminal needs at least 84.
+![Frame at 120 columns](preview-wide.png)
+
+It follows the width of the terminal, up to 120 columns.
 
 ## Turn it on
 
@@ -14,7 +16,7 @@ Save `statusline.mjs`, then add this to `~/.claude/settings.json`:
 { "statusLine": { "type": "command", "command": "node ~/.claude/statusline.mjs" } }
 ```
 
-It needs Node 22.
+It needs Node 22 and a [Nerd Font](https://www.nerdfonts.com) for the icons.
 
 ## Connect your own data
 
@@ -25,7 +27,10 @@ Claude Code sends the context, the cache share, the 5-hour and weekly limits, th
 - a weekly limit for one model
 - the project
 - the branch
+- the age of the last save
+- the index counts
 - the tasks
+- the account
 
 Replace them with your own, or set a value to `null` to leave it out.
 
@@ -33,4 +38,4 @@ Replace them with your own, or set a value to `null` to leave it out.
 
 The context turns amber at 50% and red at 80%. The limits turn amber at 70% and red at 90%.
 
-The colors come from [Nord](https://github.com/nordtheme/nord) by Sven Greb. The label grey and the red are changed.
+The frame and the shaded gauges are inspired by [btop](https://github.com/aristocratos/btop), and no code or theme file comes from it.

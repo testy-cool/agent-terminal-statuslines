@@ -2,7 +2,7 @@
 
 ![Moonlit](preview.gif)
 
-A rose to lilac context bar with a crescent moon at its edge, and stars that come and go in its empty part.
+A context bar with a crescent moon at its edge, and stars that come and go in its empty part.
 
 It draws up to 61 columns with the sample values, so the terminal needs at least 65. It does not follow the width of the terminal.
 

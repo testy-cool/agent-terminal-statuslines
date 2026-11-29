@@ -1,8 +1,8 @@
-# Tokyo Night
+# Editorial
 
-![Tokyo Night at 80 columns](preview.png)
+![Editorial at 80 columns](preview.png)
 
-Two columns: the context, week and compaction gauges on the left, the models, folder and session on the right.
+Three rows with hairline gauges and a two-tone compaction bar. The edges light up only when something needs you.
 
 It always draws 80 columns, so the terminal needs at least 84.
 
@@ -33,4 +33,4 @@ Replace them with your own, or set a value to `null` to leave it out.
 
 The context turns amber at 50% and red at 80%. The limits turn amber at 70% and red at 90%.
 
-The colors come from the [Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme) theme by Enkia, except the text color.
+The colors come from [Nord](https://github.com/nordtheme/nord) by Sven Greb. The label grey and the red are changed.
