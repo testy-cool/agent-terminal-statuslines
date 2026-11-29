@@ -8,6 +8,8 @@
 
 **Tech Stack:** Node 22 without packages, `node:test`, Python 3 with Pillow, fontTools and wcwidth through `uv run`.
 
+**Status:** Built on 2026-11-29. The repository's files replace the code blocks below. A review of this plan changed the week colors, the handling of wide and control characters, and the tests.
+
 **Scope:** This plan covers step 1 of the spec's order of work. The seven other still looks, the four animated looks and the testy.cool page each get their own plan after the owner has seen Grok Night.
 
 ## Research Summary
