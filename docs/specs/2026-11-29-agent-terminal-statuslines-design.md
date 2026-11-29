@@ -5,7 +5,7 @@ the link to their coding agent. The agent reads one file and adapts the look to
 the reader's own data. The collection offers layouts and colors, so it has no
 installer, no engine and no settings.
 
-Status of this document: draft, awaiting approval.
+Status of this document: approved on 2026-11-29.
 
 ## Scope
 
