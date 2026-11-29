@@ -1,0 +1,10 @@
+{
+  "fps": 12,
+  "width": 96,
+  "height": 96,
+  "workEndSeconds": 35.5,
+  "finishStartSeconds": 35.5,
+  "workFrames": 426,
+  "finishFrames": 36,
+  "audio": false
+}
