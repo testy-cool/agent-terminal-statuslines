@@ -21,7 +21,12 @@ const HEAT = [[125, 207, 255], [224, 175, 104], [247, 118, 142]];
 const DOT = ` ${T.chrome}·${R} `;
 const lab = (x) => `${T.label}${x}${R}`, val = (x) => `${T.live}${x}${R}`;
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-const vis = (s) => [...s.replace(ANSI, '')].length;
+// A name can hold control characters, which would reach the terminal, so they are dropped.
+const str = (v) => (typeof v === 'string' ? v.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)?|\x1b\[[0-?]*[ -/]*[@-~]/g, '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '') : '');
+// Terminal columns of a character: marks take none, East Asian letters and emoji take two.
+const WIDE = /[\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\ua960-\ua97f\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]|\p{Emoji_Presentation}/u;
+const colsOf = (ch) => (/\p{M}/u.test(ch) ? 0 : WIDE.test(ch) ? 2 : 1);
+const vis = (s) => [...s.replace(ANSI, '')].reduce((n, ch) => n + colsOf(ch), 0);
 const two = (n) => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -31,7 +36,7 @@ function cut(s, w) {
   let out = '', n = 0;
   for (const part of s.split(/(\x1b\[[0-9;]*m)/)) {
     if (part.startsWith('\x1b[')) { out += part; continue; }
-    for (const ch of part) { if (n >= w - 1) return `${out}${R}…`; out += ch; n++; }
+    for (const ch of part) { if (n + colsOf(ch) > w - 1) return `${out}${R}…`; out += ch; n += colsOf(ch); }
   }
   return out + R;
 }
@@ -79,7 +84,7 @@ function outlook(x, now) {
   const len = x.name === '5-hour' ? 18e6 : 6048e5, past = len - (x.reset - now);
   if (x.reset === null || past < 0 || past > len) return { pace: null, notes: [] };
   const pace = (past / len) * 100, unit = len > 864e5 ? 864e5 : 36e5;
-  if (!(x.pct > 0) || x.pct >= 100 || past < unit / 2) return { pace, notes: [] };
+  if (!(x.pct > 0) || x.pct >= 100 || past < (unit > 36e5 ? unit / 2 : unit)) return { pace, notes: [] };
   const rate = (x.pct / past) * unit, left = ((100 - x.pct) * past) / x.pct;
   const notes = [lab(`${rate < 9.95 ? rate.toFixed(1) : Math.round(rate)}%/${unit > 36e5 ? 'day' : 'hour'}`)];
   if (left < x.reset - now) {
@@ -93,12 +98,12 @@ function facts(input, now) {
   const cw = input.context_window ?? {}, u = cw.current_usage ?? {}, rl = input.rate_limits ?? {};
   const read = num(u.cache_read_input_tokens) ?? 0, tokens = (num(u.input_tokens) ?? 0) + read + (num(u.cache_creation_input_tokens) ?? 0);
   const limit = (name, x) => (num(x?.used_percentage) === null ? null
-    : { name, pct: Math.round(clamp(x.used_percentage, 0, 100)), reset: num(x.resets_at) === null ? null : x.resets_at * 1000 });
-  const pct = num(cw.used_percentage), dir = input.workspace?.current_dir ?? input.cwd ?? '';
+    : { name, pct: Math.floor(clamp(x.used_percentage, 0, 100)), reset: num(x.resets_at) > 0 && x.resets_at < 1e11 ? x.resets_at * 1000 : null });
+  const pct = num(cw.used_percentage), dir = str(input.workspace?.current_dir) || str(input.cwd);
   return {
-    now, pct: pct === null ? null : Math.round(clamp(pct, 0, 100)), tokens, cache: tokens > 0 ? Math.round((100 * read) / tokens) : null,
-    limits: [limit('week', rl.seven_day), limit('5-hour', rl.five_hour), ...(CUSTOM.limits ?? []).map((x) => limit(x.name, x))].filter(Boolean),
-    model: input.model?.display_name ?? '', effort: input.effort?.level ?? '', session: input.session_name ?? '',
+    now, pct: pct === null ? null : Math.floor(clamp(pct, 0, 100)), tokens, cache: tokens > 0 ? Math.round((100 * read) / tokens) : null,
+    limits: [limit('week', rl.seven_day), limit('5-hour', rl.five_hour), ...(CUSTOM.limits ?? []).filter(Boolean).map((x) => limit(x.name, x))].filter(Boolean),
+    model: str(input.model?.display_name), effort: str(input.effort?.level), session: str(input.session_name),
     folder: dir.split('/').length > 3 ? `…/${dir.split('/').slice(-2).join('/')}` : dir,
   };
 }
@@ -123,7 +128,7 @@ const limitLevel = (x) => (x.name === '5-hour' ? level(x.pct, 70, 90) : level(x.
 const level = (pct, warn, crit) => (pct >= crit ? T.red : pct >= warn ? T.amber : null);
 
 function models(f, w) {
-  const list = CUSTOM.models ?? (f.model ? [{ name: f.model }] : []);
+  const list = CUSTOM.models?.filter(Boolean) ?? (f.model ? [{ name: f.model }] : []);
   const items = f.model && !list.some((m) => m.name === f.model) ? [{ name: f.model }, ...list] : list;
   return even(items.map((m) => {
     if (m.name !== f.model) return lab([m.name, m.effort].filter(Boolean).join(' '));
