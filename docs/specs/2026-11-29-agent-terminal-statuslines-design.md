@@ -106,11 +106,12 @@ at least 620px wide, and a picture of any width is shown at no less than
 Every picture uses a fixed clock, because the still looks count down to a limit
 reset.
 
-For a GIF, the script moves that clock one second per frame for 28 frames. The
-sample session has a `remaining_percentage` that leaves 14 of Timeblock's 24
-slots open (about 51), so Timeblock repeats after exactly 28 frames. Minion God and Moonlit place their stars at random
-each second, so they have no exact repeat. The sample session also keeps usage
-moderate, because the stars disappear as the bar fills.
+For a GIF, the script moves that clock one second per frame. The sample session
+leaves 10 of Timeblock's 24 slots open, and its clock face turns every four
+seconds, so Timeblock repeats after exactly 20 frames and its GIF has 20. Minion
+God and Moonlit have 28 frames. They place their stars at random each second, so
+they have no exact repeat. The sample session also keeps usage moderate, because
+the stars disappear as the bar fills.
 
 Geddan's dancer has 12 frames a second. A GIF stores delays in hundredths of a
 second, so its 72 frames repeat the delays 80, 80 and 90 milliseconds, which
@@ -152,9 +153,9 @@ missing.
   `NaN` or `null`.
 - With the sample session, no look is wider than the width its README gives.
 - No picture contains a glyph that none of the fonts has.
-- The 28 frames of an animated Claude Code look contain at least 10 different
+- The frames of an animated Claude Code look contain at least 10 different
   frames.
-- Timeblock's frame 29 equals its frame 1.
+- Timeblock's frame 21 equals its frame 1.
 - A search of the repository for a private list of names and paths finds
   nothing. The list itself stays outside the repository.
 - Each look runs with an empty `HOME` in an empty folder and prints neither path.

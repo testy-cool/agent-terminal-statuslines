@@ -10,6 +10,7 @@ CARD_WIDTH = 620  # an 80-column picture is never shown narrower, so its text st
 SIZE = PX * SCALE
 CW, CH = round(SIZE * 0.6), round(SIZE * 1.32)
 BG, FG = (13, 13, 15), (200, 200, 200)
+EIGHTHS = '▁▂▃▄▅▆▇█'
 def font_file(family):
     out = subprocess.run(['fc-match', '-f', '%{family}|%{file}', f'{family}:style=Regular,Book'], capture_output=True, text=True).stdout
     if family not in out.split('|')[0]: raise SystemExit(f'font not installed: {family}')
@@ -44,7 +45,7 @@ def glyph(ch, fg, width, bold):
         l, t, r, b = font.getbbox(ch, anchor='ls')
     tile = Image.new('RGBA', (width, CH), (0, 0, 0, 0))
     x = max(0, (width - (r - l)) // 2 - l) if l < 0 or r > width else 0
-    ImageDraw.Draw(tile).text((x, BASE), ch, font=font, fill=fg, anchor='ls', stroke_width=1 if bold and ch.isalnum() or bold and ch == '%' else 0, stroke_fill=fg)
+    ImageDraw.Draw(tile).text((x, BASE), ch, font=font, fill=fg, anchor='ls', stroke_width=1 if bold and (ch.isalnum() or ch in '%-/') else 0, stroke_fill=fg)
     return tile
 
 def box(d, x, y, ch, fg):
@@ -73,6 +74,7 @@ def draw(text, columns):
             w, x = max(1, wcwidth(ch)), PAD * SCALE + col * CW
             if bg: d.rectangle([x, y + 3, x + CW * w, y + CH - 4], fill=bg)
             if ch in '─│├┤╷┃╭╮╰╯': box(d, x, y, ch, fg)
+            elif ch in EIGHTHS: d.rectangle([x, y + CH - round(CH * (EIGHTHS.index(ch) + 1) / 8), x + CW - 1, y + CH - 1], fill=fg)  # filled blocks meet
             elif ch != ' ':
                 g = glyph(ch, fg, CW * w, bold); img.paste(g, (x, y), g)
             col += w

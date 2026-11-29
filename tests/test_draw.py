@@ -39,6 +39,11 @@ class Draw(unittest.TestCase):
             for y in range(o + mid + draw.CW, o + 2 * draw.CH + mid - draw.CW):
                 self.assertEqual(img.getpixel((x, y)), draw.FG)
 
+    def test_filled_blocks_meet(self):
+        img = draw.draw('██\n', 2)
+        o = draw.PAD * draw.SCALE
+        self.assertEqual({img.getpixel((x, o + draw.CH // 2)) for x in range(o, o + 2 * draw.CW)}, {draw.FG})
+
     def test_text_is_12px_at_the_width_a_card_shows(self):
         img = draw.draw(' ' * 80 + '\n', 80)
         self.assertGreaterEqual(draw.SIZE * draw.CARD_WIDTH / img.width, 12)
