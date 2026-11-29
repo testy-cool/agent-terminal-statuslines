@@ -35,3 +35,19 @@ Each look is one file with made-up values at the top, and its README says which 
 ## Bright
 
 [![Bright](looks/bright/preview.png)](looks/bright)
+
+## Minion God
+
+[![Minion God](looks/minion-god/preview.gif)](looks/minion-god)
+
+## Moonlit
+
+[![Moonlit](looks/moonlit/preview.gif)](looks/moonlit)
+
+## Timeblock
+
+[![Timeblock](looks/timeblock/preview.gif)](looks/timeblock)
+
+## Geddan
+
+[![Geddan](looks/geddan/preview.gif)](looks/geddan)
