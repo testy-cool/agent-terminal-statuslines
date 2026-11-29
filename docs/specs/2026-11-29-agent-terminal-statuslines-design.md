@@ -99,8 +99,9 @@ DejaVu Sans Mono, FreeMono and DejaVu Sans. FreeMono comes before DejaVu Sans
 because its braille is one cell wide.
 
 Pictures are drawn at twice the size they are shown. Text in a picture is at
-least 12px as shown, so an 80-column picture is at least 576px wide and a
-96-column picture at least 692px.
+least 12px as shown. With the padding around the frame, an 80-column picture is
+at least 620px wide, and a picture of any width is shown at no less than
+43 percent of its pixel width.
 
 Every picture uses a fixed clock, because the still looks count down to a limit
 reset.

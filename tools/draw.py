@@ -6,6 +6,7 @@ from wcwidth import wcwidth
 
 FAMILIES = ['JetBrainsMono Nerd Font Mono', 'DejaVu Sans Mono', 'FreeMono', 'DejaVu Sans']
 PX, SCALE, PAD = 14, 2, 20
+CARD_WIDTH = 620  # an 80-column picture is never shown narrower, so its text stays at 12px
 SIZE = PX * SCALE
 CW, CH = round(SIZE * 0.6), round(SIZE * 1.32)
 BG, FG = (13, 13, 15), (200, 200, 200)

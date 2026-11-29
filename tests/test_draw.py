@@ -17,11 +17,32 @@ class Draw(unittest.TestCase):
             for row in (0, 1):
                 self.assertEqual(column(img, x, row), {draw.FG}, (col, row))
 
-    def test_a_wide_glyph_stays_in_its_cell(self):
-        img = draw.draw(' \n', 2)
-        left = draw.PAD * draw.SCALE + draw.CW
-        spill = {img.getpixel((x, y)) for x in range(left, left + draw.CW) for y in range(img.height)}
-        self.assertEqual(spill, {draw.BG})
+    def test_a_wide_glyph_is_scaled_into_its_cell(self):
+        l, t, r, b = draw.LOADED[0].getbbox('◈', anchor='ls')
+        self.assertGreater(r - l, draw.CW)  # otherwise this test proves nothing
+        free = draw.glyph('◈', draw.FG, 3 * draw.CW, False).getbbox()
+        tight = draw.glyph('◈', draw.FG, draw.CW, False).getbbox()
+        self.assertLess(tight[3] - tight[1], free[3] - free[1])  # drawn smaller, not cut off
+
+    def test_text_takes_its_colour(self):
+        img = draw.draw('\x1b[38;2;250;0;0mM\x1b[0m\n', 1)
+        self.assertIn((250, 0, 0), {c for _, c in img.getcolors(100000)})
+
+    def test_corners_join_their_lines(self):
+        img = draw.draw('╭─╮\n│ │\n╰─╯\n', 3)
+        o, mid = draw.PAD * draw.SCALE, draw.CH // 2
+        for row in (0, 2):
+            for x in range(o + draw.CW, o + 2 * draw.CW):
+                self.assertEqual(img.getpixel((x, o + row * draw.CH + mid)), draw.FG)
+        for col in (0, 2):
+            x = o + col * draw.CW + draw.CW // 2
+            for y in range(o + mid + draw.CW, o + 2 * draw.CH + mid - draw.CW):
+                self.assertEqual(img.getpixel((x, y)), draw.FG)
+
+    def test_text_is_12px_at_the_width_a_card_shows(self):
+        img = draw.draw(' ' * 80 + '\n', 80)
+        self.assertGreaterEqual(draw.SIZE * draw.CARD_WIDTH / img.width, 12)
+        self.assertGreaterEqual(draw.SIZE, 28)  # sharp at twice the shown size
 
     def test_a_two_column_glyph_takes_two_cells(self):
         img = draw.draw('⚡│\n', 3)
