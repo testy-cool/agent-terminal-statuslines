@@ -1,3 +1,3 @@
-# cc-statuslines
+# agent-terminal-statuslines
 
-Status lines for Claude Code. Each one has a picture and the code to use it.
+Status lines for terminal coding agents. Each one has a picture and the code to use it.
