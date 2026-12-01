@@ -4,13 +4,13 @@ Copy a status line for Claude Code as one JavaScript file, and connect your own 
 
 [![Ribbon, a status line of three rows](looks/ribbon/preview.png)](looks/ribbon)
 
-The picture shows Ribbon with sample data. Claude Code sends the folder, the session name, the model and its effort, the context, and the 5-hour and weekly limits. The branch, the project, the tasks, the other models, the "fab" limit and the compaction settings are sample values that you replace or leave out.
+The picture shows Ribbon with sample data. Claude Code sends the folder, the session name, the model and its effort, the context, and the 5-hour and weekly limits, when it has them. The branch, the project, the tasks, the other models, the "fab" limit and the compaction settings are sample values that you replace or leave out.
 
 Each design, called a look here, has a folder with a picture, the code and a README. A Claude Code look needs no packages. As published, it reads the JSON that Claude Code sends on standard input and prints colored text. It opens no files, runs no commands and makes no network requests.
 
 ## Set up a look with your agent
 
-Give your coding agent this prompt. The link is for Ribbon. For another look, use the link to its folder from [Looks](#looks).
+Give your coding agent this prompt. The link is for Ribbon. For another Claude Code look, use the link to its folder from [Looks](#looks).
 
 ```text
 Read this status line and its README:
@@ -23,18 +23,19 @@ Then turn it on in ~/.claude/settings.json, with the settings from the README.
 
 ## Set up a look by hand
 
-You need Claude Code and Node 22 or later. The commands are for macOS and Linux, and they install Ribbon. For another look, replace `ribbon` in the first link.
+You need Claude Code and Node. The looks are tested on Node 22 and 24. The commands are for macOS and Linux, and they install Ribbon. For another Claude Code look, replace `ribbon` in the first link. For Pi, follow the README of the look.
 
 1. Download the file. If you already have a `~/.claude/statusline.mjs`, save a copy first, because the download replaces it.
 
    ```bash
-   curl --fail --silent --show-error --location --output ~/.claude/statusline.mjs https://raw.githubusercontent.com/testy-cool/agent-terminal-statuslines/main/looks/ribbon/statusline.mjs
+   curl --fail --silent --show-error --location --create-dirs --output ~/.claude/statusline.mjs https://raw.githubusercontent.com/testy-cool/agent-terminal-statuslines/main/looks/ribbon/statusline.mjs
    ```
 
 2. Draw the look once with the sample data:
 
    ```bash
-   curl --fail --silent --show-error --location https://raw.githubusercontent.com/testy-cool/agent-terminal-statuslines/main/sample-session.json | COLUMNS=84 STATUSLINE_NOW=1796040000000 node ~/.claude/statusline.mjs
+   curl --fail --silent --show-error --location --output /tmp/sample-session.json https://raw.githubusercontent.com/testy-cool/agent-terminal-statuslines/main/sample-session.json &&
+     COLUMNS=84 STATUSLINE_NOW=1796040000000 node ~/.claude/statusline.mjs < /tmp/sample-session.json
    ```
 
    You should see the three rows in the picture above.
@@ -47,7 +48,11 @@ You need Claude Code and Node 22 or later. The commands are for macOS and Linux,
    "statusLine": { "type": "command", "command": "node ~/.claude/statusline.mjs" }
    ```
 
-   If the file does not exist, create it and put `{ }` around the setting. For an animated look, add `"refreshInterval": 1` after the command.
+   If the file does not exist, create it and put `{ }` around the setting. An animated look also needs `refreshInterval`:
+
+   ```json
+   "statusLine": { "type": "command", "command": "node ~/.claude/statusline.mjs", "refreshInterval": 1 }
+   ```
 
 5. Start Claude Code and send a message. The status line should appear.
 
@@ -57,7 +62,8 @@ To turn it off, run `/statusline remove it` in Claude Code, or delete `statusLin
 
 - Claude Code shows a status line only in a folder that you have trusted.
 - Claude Code sends the 5-hour and weekly limits only to claude.ai subscribers, after the first reply in a session.
-- Looks that follow the terminal width need Claude Code 2.1.153 or later. The others need the minimum width in the table.
+- Looks that follow the terminal width need Claude Code 2.1.153 or later and at least 38 columns. The animated looks need 2.1.97 or later.
+- The rows and widths in the table are for the sample data. A look can have fewer rows when you leave values out, and Claude Code cuts a long folder path in Moonlit and Timeblock.
 - Panels, Context and week, and Frame need a [Nerd Font](https://www.nerdfonts.com) for their icons.
 
 ## Looks
