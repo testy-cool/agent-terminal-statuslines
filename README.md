@@ -34,8 +34,8 @@ You need Claude Code and Node. The looks are tested on Node 22 and 24. The comma
 2. Draw the look once with the sample data:
 
    ```bash
-   curl --fail --silent --show-error --location --output /tmp/sample-session.json https://raw.githubusercontent.com/testy-cool/agent-terminal-statuslines/main/sample-session.json &&
-     COLUMNS=84 STATUSLINE_NOW=1796040000000 node ~/.claude/statusline.mjs < /tmp/sample-session.json
+   sample=$(curl --fail --silent --show-error --location https://raw.githubusercontent.com/testy-cool/agent-terminal-statuslines/main/sample-session.json) &&
+     echo "$sample" | COLUMNS=84 STATUSLINE_NOW=1796040000000 node ~/.claude/statusline.mjs
    ```
 
    You should see the three rows in the picture above.
@@ -63,7 +63,7 @@ To turn it off, run `/statusline remove it` in Claude Code, or delete `statusLin
 - Claude Code shows a status line only in a folder that you have trusted.
 - Claude Code sends the 5-hour and weekly limits only to claude.ai subscribers, after the first reply in a session.
 - Looks that follow the terminal width need Claude Code 2.1.153 or later and at least 38 columns. The animated looks need 2.1.97 or later.
-- The rows and widths in the table are for the sample data. A look can have fewer rows when you leave values out, and Claude Code cuts a long folder path in Moonlit and Timeblock.
+- The rows and widths in the table are for the sample data, except that Minion God needs 103 columns only when the context is nearly full. A look can have fewer rows when you leave values out, and Claude Code cuts a long folder path in Moonlit and Timeblock.
 - Panels, Context and week, and Frame need a [Nerd Font](https://www.nerdfonts.com) for their icons.
 
 ## Looks
