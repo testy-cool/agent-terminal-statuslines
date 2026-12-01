@@ -10,7 +10,7 @@ Status of this document: approved on 2026-11-29.
 ## Scope
 
 The repository is https://github.com/testy-cool/agent-terminal-statuslines. The
-first version holds twelve looks. The layouts are the owner's own. A
+first version held twelve looks, and Starry panels was added on 2026-12-01. The layouts are the owner's own. A
 look is named after its layout, never after its color scheme. Some color
 palettes come from known themes, and each README credits its theme.
 
@@ -25,6 +25,7 @@ palettes come from known themes, and each README credits its theme.
 | Context and week | Claude Code | still | 80 columns |
 | Plain | Claude Code | still | natural width, at most 96 columns |
 | Minion God | Claude Code | GIF | 86 columns |
+| Starry panels | Claude Code | GIF | 80 columns |
 | Moonlit | Claude Code, Pi | GIF | 80 columns |
 | Timeblock | Claude Code, Pi | GIF | 80 columns |
 | Geddan | Pi | GIF | 80 columns |
@@ -38,8 +39,8 @@ sample session at `COLUMNS=100`.
 Claude Code cuts a status line at four columns less than the terminal. The
 script therefore sets `COLUMNS` to the picture width plus four. Cockpit,
 Ribbon, Rail and Editorial always draw 80 columns, so their READMEs say they
-need an 84-column terminal. The animated looks do not read `COLUMNS` either,
-and their READMEs give the width each one needs. No layout is changed to fit.
+need an 84-column terminal. Minion God, Moonlit and Timeblock do not read
+`COLUMNS` either, and their READMEs give the width each one needs. No layout is changed to fit.
 
 Out of scope: other people's status lines, an install command, filters or
 search on the page, and any code that gathers data for a private framework.
@@ -58,7 +59,7 @@ looks/<slug>/
   pi.ts                      Pi looks
   preview.png                every look; first frame for an animated look
   preview.gif                animated looks
-  preview-wide.png           Panels, Frame and Context and week, 120 columns
+  preview-wide.png           Panels, Starry panels, Frame and Context and week, 120 columns
 looks/geddan/
   pi.ts                      the copper pot that shows context
   player.ts                  plays the dancer frames inside the Pi portrait
@@ -110,7 +111,7 @@ reset.
 For a GIF, the script moves that clock one second per frame. The sample session
 leaves 10 of Timeblock's 24 slots open, and its clock face turns every four
 seconds, so Timeblock repeats after exactly 20 frames and its GIF has 20. Minion
-God and Moonlit have 28 frames. They place their stars at random each second, so
+God, Starry panels and Moonlit have 28 frames. They place their stars at random each second, so
 they have no exact repeat. The sample session also keeps usage moderate, because
 the stars disappear as the bar fills.
 

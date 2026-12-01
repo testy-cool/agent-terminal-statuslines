@@ -14,8 +14,8 @@ def pi_text(look, width, step):
     if out.returncode: raise SystemExit(out.stderr)
     return out.stdout
 
-def claude_text(look, frame):
-    env = {**os.environ, 'TZ': 'UTC', 'STATUSLINE_NOW': str(START + frame * 1000)}
+def claude_text(look, frame, columns):
+    env = {**os.environ, 'TZ': 'UTC', 'COLUMNS': str(columns + 4), 'STATUSLINE_NOW': str(START + frame * 1000)}
     sample = open(os.path.join(ROOT, 'sample-session.json')).read()
     out = subprocess.run(['node', os.path.join(ROOT, 'looks', look, 'statusline.mjs')], input=sample, env=env, capture_output=True, text=True)
     if out.returncode: raise SystemExit(out.stderr)
@@ -31,7 +31,7 @@ def save(frames, delays, target):
     out[0].save(target, save_all=True, append_images=out[1:], duration=delays, loop=0, optimize=False, disposal=1)
 
 def still_look(look, columns, count):
-    frames = [draw.draw(claude_text(look, i), columns) for i in range(count)]
+    frames = [draw.draw(claude_text(look, i, columns), columns) for i in range(count)]
     save(frames, [1000] * count, os.path.join(ROOT, 'looks', look, 'preview.gif'))
     frames[0].save(os.path.join(ROOT, 'looks', look, 'preview.png'))
 

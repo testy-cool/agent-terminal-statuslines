@@ -40,6 +40,10 @@ Each look is one file with made-up values at the top, and its README says which 
 
 [![Minion God](looks/minion-god/preview.gif)](looks/minion-god)
 
+## Starry panels
+
+[![Starry panels](looks/starry-panels/preview.gif)](looks/starry-panels)
+
 ## Moonlit
 
 [![Moonlit](looks/moonlit/preview.gif)](looks/moonlit)
