@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SCRIPT = path.join(ROOT, 'looks/starry-panels/statusline.mjs');
@@ -27,20 +27,21 @@ test('every input draws a closed frame that fits the terminal', () => {
   const inputs = [SAMPLE, left(5), left(null), left(-40), left(250), '', '{}', 'null', '[]', 'x{', edit((s) => { s.context_window.current_usage = null; s.rate_limits = null; }),
     edit((s) => { s.workspace.current_dir = 5; s.cwd = 5; s.model.display_name = {}; s.rate_limits.seven_day.resets_at = 9e15; }),
     edit((s) => { s.model.display_name = '日本語の長い名前 🚀'; s.workspace.current_dir = `/a/b/${'d'.repeat(200)}`; })];
-  for (const input of inputs) for (const columns of [40, 60, 80, 84, 100, 107, 108, 124, 300]) {
+  for (const input of inputs) for (const columns of [40, 60, 80, 84, 100, 111, 112, 124, 300]) {
     const out = lines(run(input, columns));
     assert.deepEqual([...new Set(out.map(COLS))], [Math.min(120, columns - 4)]);
     assert.doesNotMatch(out.join('\n'), /undefined|NaN|null|\[object|-\d+%|250%/);
     assert.ok(out[0].startsWith('╭') && out.at(-1).endsWith('╯'));
   }
 });
-test('the panels part at 108 columns', () => {
-  assert.deepEqual([107, 108].map((c) => lines(run(SAMPLE, c))[0].split('╭').length - 1), [1, 2]);
+test('the panels part at 112 columns', () => {
+  assert.deepEqual([111, 112].map((c) => lines(run(SAMPLE, c))[0].split('╭').length - 1), [1, 2]);
 });
 test('each second draws the next frame, and only the empty parts of the bars move', () => {
   const frames = Array.from({ length: 28 }, (_, i) => run(SAMPLE, 84, { frame: i }));
   assert.ok(new Set(frames).size >= 10);
-  assert.equal(new Set(frames.map((f) => clean(f).replace(/(?<=⟨━*)[ ·✦]+(?=⟩)/g, '').replace(/over \w+ \d\d:\d\d/, 'over'))).size, 1); // the run-out time follows the clock
+  const still = (f) => f.replace(/(?:\x1b\[38;2;(?:200;180;120|110;100;75)m[✦·]| )+(?=\x1b\[38;2;110;100;75m⟩)/g, '').replace(/over \w+ \d\d:\d\d/, 'over');
+  assert.equal(new Set(frames.map(still)).size, 1); // the run-out time follows the clock
 });
 test('the bars do not twinkle in step', () => {
   const same = edit((s) => { s.rate_limits.five_hour.used_percentage = 41; s.rate_limits.seven_day.used_percentage = 41; });
@@ -77,15 +78,64 @@ test('names cannot send control characters, and nothing about the machine is pri
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'empty-')), bare = clean(run('{}', 124, { env: { HOME: dir }, cwd: dir }));
   for (const word of [dir, path.basename(dir), os.homedir(), os.userInfo().username, os.hostname()]) assert.ok(!bare.includes(word), word);
 });
-test('each made-up value can be left out', () => {
+test('each made-up value can be left out, and only that one goes', () => {
   const code = fs.readFileSync(SCRIPT, 'utf8'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'custom-')), copy = path.join(dir, 'look.mjs');
   const block = code.match(/const CUSTOM = \{[\s\S]*?\n\};/)[0], keys = ['name', 'history', 'limits', 'workers', 'branch', 'lastCommit', 'swept'];
+  const shown = { name: 'MINION-GOD', history: '⣿', limits: 'Fable week', workers: 'rules over', branch: 'main', lastCommit: 'last commit', swept: 'brain swept' };
   for (const set of [...keys.map((k) => [k]), keys]) {
     fs.writeFileSync(copy, code.replace(block, block.replace(/\n\};$/, `\n  ${set.map((k) => `${k}: null`).join(', ')},\n};`)));
     for (const columns of [84, 124]) {
       const out = lines(run(SAMPLE, columns, { script: copy }));
       assert.deepEqual([...new Set(out.map(COLS))], [columns - 4], String(set));
       assert.doesNotMatch(out.join('\n'), /undefined|NaN|null/);
+      for (const k of keys) assert.equal(out.join('\n').includes(shown[k]), !set.includes(k), `${set}: ${k}`);
     }
   }
+});
+
+const custom = (from, to) => {
+  const code = fs.readFileSync(SCRIPT, 'utf8'), copy = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'custom-')), 'look.mjs');
+  assert.ok(code.includes(from));
+  fs.writeFileSync(copy, code.replace(from, to));
+  return copy;
+};
+test('a Windows folder is shortened like any other', () => {
+  const out = clean(run({ workspace: { current_dir: 'C:\\Users\\alex\\work\\demo' } }, 84));
+  assert.ok(out.includes('…/work/demo') && !out.includes('alex'));
+});
+test('the run-out time comes from the exact share', () => {
+  assert.match(clean(row(run({ rate_limits: { five_hour: { used_percentage: 99.9, resets_at: 1796040120 } } }, 84), '5-hour')), / 99% .*over Mon 12:00/);
+});
+test('no time is cut where the panels part', () => {
+  for (let columns = 100; columns <= 130; columns++) {
+    const out = clean(run(SAMPLE, columns));
+    for (const text of ['over Tue 22:23', '5-hour reset 15:00 · reset Dec 3 15:00']) assert.ok(out.includes(text), `${columns} ${text}`);
+  }
+});
+test('a long or missing limit name hides no percentage', () => {
+  for (const to of ["name: 'Claude Opus 4.5 Extra Usage'", "name: '日本語の長い名前です'", 'name: undefined']) {
+    for (const columns of [40, 84, 124]) {
+      const out = lines(run(SAMPLE, columns, { script: custom("name: 'Fable week'", to) }));
+      assert.deepEqual([...new Set(out.map(COLS))], [columns - 4], to);
+      for (const pct of ['58%', '34%', '73%', '41%']) assert.ok(out.join('\n').includes(pct), `${to} ${columns} ${pct}`);
+    }
+  }
+});
+test('an emoji selector does not reach the frame', () => {
+  assert.doesNotMatch(run({ workspace: { current_dir: '/projects/❤️❤️' } }, 84), /\ufe0f/);
+});
+test('100% waits for the point of compaction, whatever the reserve', () => {
+  const pct = (left, script = SCRIPT) => clean(row(run({ context_window: { remaining_percentage: left } }, 84, { script }), 'context')).match(/(\S+)%/)[1];
+  assert.deepEqual([16.9, 16.5].map((l) => pct(l)), ['99', '100']);
+  for (const reserve of ['100', '-5', 'null']) assert.match(pct(100, custom('reserve: 16.5', `reserve: ${reserve}`)), /^\d+$/);
+});
+test('a letter split between two writes is kept', async () => {
+  const bytes = Buffer.from('{"workspace":{"current_dir":"/projects/café"}}'), at = bytes.indexOf(0xc3) + 1;
+  const child = spawn(process.execPath, [SCRIPT], { env: { ...process.env, COLUMNS: '84' } });
+  let out = ''; child.stdout.setEncoding('utf8').on('data', (d) => { out += d; });
+  child.stdin.write(bytes.subarray(0, at));
+  await new Promise((r) => setTimeout(r, 400));
+  child.stdin.end(bytes.subarray(at));
+  await new Promise((r) => child.on('close', r));
+  assert.ok(out.includes('café'));
 });

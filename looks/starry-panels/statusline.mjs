@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Starry panels: two framed panels, with gold bars whose empty part holds stars that come and go.
-// What runs out (context, limits) is on the left and the rest on the right. Under 108 terminal columns they become one frame.
+// What runs out (context, limits) is on the left and the rest on the right. Under 112 terminal columns they become one frame.
 // Claude Code runs this every second (refreshInterval), and each run draws the next frame.
 
 // Claude Code does not send these values. They are made up: connect your own data, or set a value to null to leave it out.
@@ -20,7 +20,8 @@ const DOT = ` ${CHROME}·${R} `;
 const lab = (x) => `${LABEL}${x}${R}`, val = (x) => `${LIVE}${x}${R}`;
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 // A name can hold control characters, which would reach the terminal, so they are dropped.
-const str = (v) => (typeof v === 'string' ? v.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)?|\x1b\[[0-?]*[ -/]*[@-~]/g, '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '') : '');
+// The emoji selector is dropped too, because terminals disagree on the width it gives.
+const str = (v) => (typeof v === 'string' ? v.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)?|\x1b\[[0-?]*[ -/]*[@-~]/g, '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\ufe0f]/gu, '') : '');
 // Terminal columns of a character: marks take none, East Asian letters and emoji take two.
 const WIDE = /[\u1100-\u115f\u2e80-\u303e\u3041-\ua4cf\ua960-\ua97f\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]|\p{Emoji_Presentation}/u;
 const colsOf = (ch) => (/\p{M}/u.test(ch) ? 0 : WIDE.test(ch) ? 2 : 1);
@@ -72,8 +73,8 @@ function graph(history, lo, hi) {
 // A limit's average rate since its window opened, and when it runs out if that comes before its reset.
 function outlook(x, now) {
   const hours = x.name === '5-hour', len = hours ? 18e6 : 6048e5, unit = hours ? 36e5 : 864e5, past = len - (x.reset - now);
-  if (x.reset === null || past < (hours ? unit : unit / 2) || past > len || !(x.pct > 0) || x.pct >= 100) return [];
-  const rate = (x.pct / past) * unit, left = ((100 - x.pct) * past) / x.pct;
+  if (x.reset === null || past < (hours ? unit : unit / 2) || past > len || !(x.used > 0) || x.used >= 100) return [];
+  const rate = (x.used / past) * unit, left = ((100 - x.used) * past) / x.used;
   const notes = [lab(`${rate < 9.95 ? rate.toFixed(1) : Math.round(rate)}%/${hours ? 'hour' : 'day'}`)];
   if (left < x.reset - now) {
     const d = new Date(now + left), day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
@@ -86,15 +87,16 @@ function facts(input, now) {
   const cw = input.context_window ?? {}, u = cw.current_usage ?? {}, rl = input.rate_limits ?? {};
   const read = num(u.cache_read_input_tokens) ?? 0, tokens = (num(u.input_tokens) ?? 0) + read + (num(u.cache_creation_input_tokens) ?? 0);
   const limit = (name, x) => (num(x?.used_percentage) === null ? null
-    : { name, pct: Math.floor(clamp(x.used_percentage, 0, 100)), reset: num(x.resets_at) > 0 && x.resets_at < 1e11 ? x.resets_at * 1000 : null });
+    : { name: cut(str(name) || 'limit', 14).replace(ANSI, ''), used: clamp(x.used_percentage, 0, 100), pct: Math.floor(clamp(x.used_percentage, 0, 100)), reset: num(x.resets_at) > 0 && x.resets_at < 1e11 ? x.resets_at * 1000 : null });
+  const reserve = clamp(num(CUSTOM.reserve) ?? 0, 0, 99);
   // 100% of the context is the point at which Claude Code compacts.
-  const left = num(cw.remaining_percentage), dir = str(input.workspace?.current_dir) || str(input.cwd);
+  const left = num(cw.remaining_percentage), dir = str(input.workspace?.current_dir) || str(input.cwd), parts = dir.split(/[\\/]/);
   return {
     now, tokens, cache: tokens > 0 ? Math.round((100 * read) / tokens) : null,
-    pct: left === null ? null : Math.round(clamp(100 - ((left - CUSTOM.reserve) / (100 - CUSTOM.reserve)) * 100, 0, 100)),
+    pct: left === null ? null : Math.floor(clamp(100 - ((left - reserve) / (100 - reserve)) * 100, 0, 100) + 1e-9),
     limits: [limit('5-hour', rl.five_hour), limit('week', rl.seven_day), ...(CUSTOM.limits ?? []).filter(Boolean).map((x) => limit(x.name, x))].filter(Boolean),
     model: str(input.model?.display_name) || 'Claude', effort: str(input.effort?.level),
-    folder: dir.split('/').length > 3 ? `…/${dir.split('/').slice(-2).join('/')}` : dir,
+    folder: parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : dir,
   };
 }
 
@@ -106,7 +108,7 @@ function panel(w, col, top, body, bottom) {
     return `${col}│${R} ${left}${' '.repeat(Math.max(0, inner - vis(left) - vis(r)))}${r} ${col}│${R}`;
   };
   const border = (a, z, [l, r]) => {
-    const right = r ? cut(r, Math.max(1, w - 16)) : '', rw = right ? vis(right) + 3 : 0;
+    const right = r ? cut(r, Math.max(1, w - (l ? 16 : 6))) : '', rw = right ? vis(right) + 3 : 0;
     const left = l ? cut(l, Math.max(1, w - 6 - rw)) : '', lw = left ? vis(left) + 3 : 0;
     return `${col}${a}${left ? `─${R} ${left} ${col}` : ''}${'─'.repeat(Math.max(1, w - 2 - lw - rw))}${R}${right ? ` ${right} ${col}─` : col}${z}${R}`;
   };
@@ -118,13 +120,15 @@ const limitLevel = (x) => (x.name === '5-hour' ? level(x.pct, 70, 90) : level(x.
 const contextLevel = (f) => (f.pct === null ? null : level(f.pct, 65, 80));
 
 function leftPanel(f, w) {
-  const inner = w - 4, pad = Math.max(7, ...f.limits.map((x) => x.name.length)), tick = Math.floor(f.now / 1000);
-  // The name, percent, rate and run-out time take 34 columns beside the name. Without the run-out time it is 24.
-  const room = inner - pad - 34, cells = clamp(room >= 8 ? room : room + 10, 5, 16);
-  const gauge = (name, pct, color, seed) => `${lab(name.padEnd(pad))} ${bar(pct ?? 0, cells, color, tick, seed)} ${pct === null ? lab('—') : `${B}${color ?? LIVE}${String(pct).padStart(3)}%${R}`}`;
-  const line = (head, notes) => notes.reduce((l, n) => (vis(l) + 2 + vis(n) <= inner ? `${l}  ${n}` : l), head);
+  const inner = w - 4, pad = Math.max(7, ...f.limits.map((x) => vis(x.name))), tick = Math.floor(f.now / 1000);
   const notes = [f.pct >= 80 ? `${WRATH}${B}compact soon${R}` : '', f.tokens ? `${val(tok(f.tokens))} ${lab('tokens')}` : ''].filter(Boolean);
-  const rows = [line(gauge('context', f.pct, contextLevel(f), 0), notes), ...f.limits.map((x, i) => line(gauge(x.name, x.pct, limitLevel(x), i + 1), outlook(x, f.now)))];
+  const all = [notes, ...f.limits.map((x) => outlook(x, f.now))];
+  // The bars give way to the longest notes. When too little is left for a bar, the last note goes instead.
+  const widest = (k) => Math.max(0, ...all.map((n) => n.slice(0, k).reduce((c, t) => c + 2 + vis(t), 0)));
+  const room = [2, 1, 0].map((k) => inner - pad - 8 - widest(k)).find((c) => c >= 5) ?? 5, cells = Math.min(16, room);
+  const gauge = (name, pct, color, seed) => `${lab(name + ' '.repeat(pad - vis(name)))} ${bar(pct ?? 0, cells, color, tick, seed)} ${pct === null ? lab('—') : `${B}${color ?? LIVE}${String(pct).padStart(3)}%${R}`}`;
+  const line = (head, notes) => notes.reduce((l, n) => (vis(l) + 2 + vis(n) <= inner ? `${l}  ${n}` : l), head);
+  const rows = [line(gauge('context', f.pct, contextLevel(f), 0), notes), ...f.limits.map((x, i) => line(gauge(x.name, x.pct, limitLevel(x), i + 1), all[i + 1]))];
   if (!f.limits.length) rows.push(lab('no usage data'));
   const levels = [contextLevel(f), ...f.limits.map(limitLevel)];
   const head = [CUSTOM.name ? `${GOLD}${B}☉ ${CUSTOM.name}${R}` : '', val(f.model), f.effort ? lab(f.effort) : ''].filter(Boolean).join(' ');
@@ -153,7 +157,7 @@ function rightPanel(f, w) {
 
 function draw(input, columns, now) {
   const f = facts(input, now), width = clamp((columns || 84) - 4, 34, 120);
-  if (width < 104) {
+  if (width < 108) {
     const a = leftPanel(f, width).lines, b = rightPanel(f, width).lines;
     return [...a.slice(0, -1), b[0].replace('╭', '├').replace(/╮(?!.*╮)/, '┤'), ...b.slice(1)];
   }
@@ -165,6 +169,7 @@ function draw(input, columns, now) {
 }
 
 let text = '';
+process.stdin.setEncoding('utf8');
 for await (const chunk of process.stdin) text += chunk;
 let input = {};
 try { input = JSON.parse(text) ?? {}; } catch { /* nothing to draw from yet */ }
