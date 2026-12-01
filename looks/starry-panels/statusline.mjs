@@ -87,10 +87,10 @@ function facts(input, now) {
   const cw = input.context_window ?? {}, u = cw.current_usage ?? {}, rl = input.rate_limits ?? {};
   const read = num(u.cache_read_input_tokens) ?? 0, tokens = (num(u.input_tokens) ?? 0) + read + (num(u.cache_creation_input_tokens) ?? 0);
   const limit = (name, x) => (num(x?.used_percentage) === null ? null
-    : { name: cut(str(name) || 'limit', 14).replace(ANSI, ''), used: clamp(x.used_percentage, 0, 100), pct: Math.floor(clamp(x.used_percentage, 0, 100)), reset: num(x.resets_at) > 0 && x.resets_at < 1e11 ? x.resets_at * 1000 : null });
+    : { name: str(name) || 'limit', used: clamp(x.used_percentage, 0, 100), pct: Math.floor(clamp(x.used_percentage, 0, 100)), reset: num(x.resets_at) > 0 && x.resets_at < 1e11 ? x.resets_at * 1000 : null });
   const reserve = clamp(num(CUSTOM.reserve) ?? 0, 0, 99);
   // 100% of the context is the point at which Claude Code compacts.
-  const left = num(cw.remaining_percentage), dir = str(input.workspace?.current_dir) || str(input.cwd), parts = dir.split(/[\\/]/);
+  const left = num(cw.remaining_percentage), dir = str(input.workspace?.current_dir) || str(input.cwd), parts = dir.split(/^[a-z]:|^\\\\/i.test(dir) ? /[\\/]/ : '/');
   return {
     now, tokens, cache: tokens > 0 ? Math.round((100 * read) / tokens) : null,
     pct: left === null ? null : Math.floor(clamp(100 - ((left - reserve) / (100 - reserve)) * 100, 0, 100) + 1e-9),
@@ -98,6 +98,14 @@ function facts(input, now) {
     model: str(input.model?.display_name) || 'Claude', effort: str(input.effort?.level),
     folder: parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : dir,
   };
+}
+
+// Shorten a name in the middle, so names that differ at the end stay apart.
+function short(name, w) {
+  if (vis(name) <= w) return name;
+  const take = (chars, n) => { let out = [], c = 0; for (const ch of chars) { c += colsOf(ch); if (c > n) break; out.push(ch); } return out; };
+  const tail = Math.floor((w - 1) / 2), chars = [...name];
+  return `${take(chars, w - 1 - tail).join('')}…${take(chars.reverse(), tail).reverse().join('')}`;
 }
 
 // One framed panel: text set into the two borders, and rows of a left part and a right part.
@@ -119,16 +127,17 @@ function panel(w, col, top, body, bottom) {
 const limitLevel = (x) => (x.name === '5-hour' ? level(x.pct, 70, 90) : level(x.pct, 50, 80));
 const contextLevel = (f) => (f.pct === null ? null : level(f.pct, 65, 80));
 
-function leftPanel(f, w) {
-  const inner = w - 4, pad = Math.max(7, ...f.limits.map((x) => vis(x.name))), tick = Math.floor(f.now / 1000);
+function leftPanel(g, w) {
+  const inner = w - 4, f = { ...g, limits: g.limits.map((x) => ({ ...x, name: short(x.name, clamp(inner - 50, 14, 24)) })) }, pad = Math.max(7, ...f.limits.map((x) => vis(x.name))), tick = Math.floor(f.now / 1000);
   const notes = [f.pct >= 80 ? `${WRATH}${B}compact soon${R}` : '', f.tokens ? `${val(tok(f.tokens))} ${lab('tokens')}` : ''].filter(Boolean);
   const all = [notes, ...f.limits.map((x) => outlook(x, f.now))];
-  // The bars give way to the longest notes. When too little is left for a bar, the last note goes instead.
-  const widest = (k) => Math.max(0, ...all.map((n) => n.slice(0, k).reduce((c, t) => c + 2 + vis(t), 0)));
-  const room = [2, 1, 0].map((k) => inner - pad - 8 - widest(k)).find((c) => c >= 5) ?? 5, cells = Math.min(16, room);
+  // The bars give way to the longest notes. When too little is left for a bar, the rate goes before the run-out time.
+  const keep = (n, k) => (k === 1 ? n.slice(-1) : n.slice(0, k));
+  const size = (k) => inner - pad - 8 - Math.max(0, ...all.map((n, i) => (i ? keep(n, k) : n.slice(0, k)).reduce((c, t) => c + 2 + vis(t), 0)));
+  const most = [2, 1, 0].find((k) => size(k) >= 5) ?? 0, cells = clamp(size(most), 5, 16);
   const gauge = (name, pct, color, seed) => `${lab(name + ' '.repeat(pad - vis(name)))} ${bar(pct ?? 0, cells, color, tick, seed)} ${pct === null ? lab('—') : `${B}${color ?? LIVE}${String(pct).padStart(3)}%${R}`}`;
   const line = (head, notes) => notes.reduce((l, n) => (vis(l) + 2 + vis(n) <= inner ? `${l}  ${n}` : l), head);
-  const rows = [line(gauge('context', f.pct, contextLevel(f), 0), notes), ...f.limits.map((x, i) => line(gauge(x.name, x.pct, limitLevel(x), i + 1), all[i + 1]))];
+  const rows = [line(gauge('context', f.pct, contextLevel(f), 0), notes), ...f.limits.map((x, i) => line(gauge(x.name, x.pct, limitLevel(x), i + 1), keep(all[i + 1], most)))];
   if (!f.limits.length) rows.push(lab('no usage data'));
   const levels = [contextLevel(f), ...f.limits.map(limitLevel)];
   const head = [CUSTOM.name ? `${GOLD}${B}☉ ${CUSTOM.name}${R}` : '', val(f.model), f.effort ? lab(f.effort) : ''].filter(Boolean).join(' ');
@@ -141,7 +150,7 @@ function resets(f, w) {
   for (const x of f.limits) if (x.reset !== null && !seen.some((y) => Math.abs(y.reset - x.reset) < 6e4)) seen.push(x);
   return seen.map((x) => {
     const d = new Date(x.reset), hm = `${two(d.getHours())}:${two(d.getMinutes())}`;
-    return lab(`${x.name === 'week' || seen.length === 1 ? '' : `${x.name} `}reset ${x.name === '5-hour' ? hm : `${MON[d.getMonth()]} ${d.getDate()} ${hm}`}`);
+    return lab(`${x.name === 'week' || seen.length === 1 ? '' : `${short(x.name, 14)} `}reset ${x.name === '5-hour' ? hm : `${MON[d.getMonth()]} ${d.getDate()} ${hm}`}`);
   }).reduce((l, r) => (vis(l) + vis(r) + 12 <= w ? (l ? l + DOT + r : r) : l), '');
 }
 

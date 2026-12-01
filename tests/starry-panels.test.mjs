@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SCRIPT = path.join(ROOT, 'looks/starry-panels/statusline.mjs');
@@ -127,15 +127,22 @@ test('an emoji selector does not reach the frame', () => {
 test('100% waits for the point of compaction, whatever the reserve', () => {
   const pct = (left, script = SCRIPT) => clean(row(run({ context_window: { remaining_percentage: left } }, 84, { script }), 'context')).match(/(\S+)%/)[1];
   assert.deepEqual([16.9, 16.5].map((l) => pct(l)), ['99', '100']);
+  assert.deepEqual([40.9, 40.5].map((l) => pct(l, custom('reserve: 16.5', 'reserve: 40.5'))), ['99', '100']);
   for (const reserve of ['100', '-5', 'null']) assert.match(pct(100, custom('reserve: 16.5', `reserve: ${reserve}`)), /^\d+$/);
 });
-test('a letter split between two writes is kept', async () => {
+test('a letter split between two reads is kept', () => {
   const bytes = Buffer.from('{"workspace":{"current_dir":"/projects/café"}}'), at = bytes.indexOf(0xc3) + 1;
-  const child = spawn(process.execPath, [SCRIPT], { env: { ...process.env, COLUMNS: '84' } });
-  let out = ''; child.stdout.setEncoding('utf8').on('data', (d) => { out += d; });
-  child.stdin.write(bytes.subarray(0, at));
-  await new Promise((r) => setTimeout(r, 400));
-  child.stdin.end(bytes.subarray(at));
-  await new Promise((r) => child.on('close', r));
-  assert.ok(out.includes('café'));
+  const parts = [bytes.subarray(0, at), bytes.subarray(at)].map((b) => `Buffer.from('${b.toString('hex')}', 'hex')`).join(', ');
+  const preload = `data:text/javascript,${encodeURIComponent(`import { Readable } from 'node:stream'; Object.defineProperty(process, 'stdin', { value: Readable.from([${parts}], { objectMode: false }) });`)}`;
+  const r = spawnSync(process.execPath, ['--import', preload, SCRIPT], { encoding: 'utf8', env: { ...process.env, COLUMNS: '84' } });
+  assert.ok(r.stdout.includes('café'), r.stderr);
+});
+test('a long limit name does not push out the run-out time, and two long names stay apart', () => {
+  for (let columns = 60; columns <= 130; columns++) assert.ok(clean(run(SAMPLE, columns, { script: custom("name: 'Fable week'", "name: 'Claude Opus 4.5 Extra Usage'") })).includes('over Tue 22:23'), String(columns));
+  const two = "limits: [{ name: 'Workspace Plan Alpha', used_percentage: 41 }, { name: 'Workspace Plan Beta', used_percentage: 70 }],";
+  const script = custom("limits: [{ name: 'Fable week', used_percentage: 41, resets_at: 1796310000 }],", two);
+  for (const [columns, a, b] of [[107, 'Workspace Plan Alpha', 'Workspace Plan Beta'], [112, 'Alpha', 'Beta'], [40, 'Alpha', 'Beta']]) for (const name of [a, b]) assert.ok(clean(run('{}', columns, { script })).includes(name), `${columns} ${name}`);
+});
+test('a backslash in a POSIX folder name stays in the name', () => {
+  assert.ok(clean(run({ workspace: { current_dir: '/home/alex/projects/reports\\2026' } }, 84)).includes('…/projects/reports\\2026'));
 });
